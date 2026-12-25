@@ -18,6 +18,25 @@
         "PUSH DUMP to drop the delay at once.",
         "WATCH REBUILD. Dark means the delay is back."
       ]
+    },
+    {
+      "model": "M423G",
+      "name": "Ganged Delay",
+      "does": "EIGHT DELAYS ON ONE CONTROLLER",
+      "view": "gangdelay",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/M423-Long-Delay.WBSps.ca", "path": "rust/src", "crate": "wbs-m423" },
+      "engine": { "plugin": "racks", "device": "M423.*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PUSH the screw at the top of a delay.",
+        "PICK the source at RECEIVER.",
+        "TURN MASTER to move all eight delays.",
+        "TURN OFFSET to move one delay alone.",
+        "PUSH an ALIGNMENT key to add its time.",
+        "PUSH BYP to pass one delay straight through."
+      ]
     }
   ]
 }

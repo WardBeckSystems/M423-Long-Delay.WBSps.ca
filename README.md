@@ -335,3 +335,12 @@ start with `racks/m423/`.
 ## Licence
 
 Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
+
+## Ganged Delay (M423G)
+
+EFFECTS → GANGED DELAY (`#gangdelay`): eight delays and one controller, ten modules wide
+([XTM issue 274](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/274)). Each delay is an M423 engine
+(`M423.201` … `M423.208`); the controller sends each one `master + engaged ALIGNMENT delays + offset`, from 0 to 60 s.
+The master, offsets and named delays are kept in the browser. A change of time jumps, as the M423's does.
+
+Test: `node --experimental-strip-types test/gang-arithmetic.test.mjs`

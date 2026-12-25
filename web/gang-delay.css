@@ -1,0 +1,10 @@
+/* Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0. */
+/* GANGED DELAY (gang-delay.ts): the keys and screens are the M423's (long-delay.css); a key row in the controller's
+   narrow column is tighter */
+#gangdelayStage .ldl-step { white-space: nowrap; padding-left: 0; padding-right: 0; min-width: 0; }
+/* BYPASS and the named delays are lamp keys: dim until on, then lit */
+#gangdelayStage .ir-push { filter: brightness(0.45) saturate(0.7); }
+#gangdelayStage .ir-push-yellow.active { filter: none; box-shadow: 0 0 10px 3px rgba(255, 214, 10, 0.85); }
+#gangdelayStage .ir-push-white.active { filter: none; background: radial-gradient(circle at 45% 40%, #e9ffe9 0%, #4ade80 55%, #15803d 100%); box-shadow: 0 0 10px 3px rgba(74, 222, 128, 0.8); }
+/* the frame rate's two arrows stand beside its screen */
+#gangdelayStage .ldl-row .ldl-fine { display: grid; grid-template-columns: 1fr; }
