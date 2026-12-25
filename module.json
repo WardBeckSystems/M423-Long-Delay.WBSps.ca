@@ -30,12 +30,36 @@
       "engine": { "plugin": "racks", "device": "M423.*" },
       "io": { "in": "audio", "out": "audio" },
       "guide": [
-        "PUSH the screw at the top of a delay.",
+        "PUSH a delay's top screw.",
         "PICK the source at RECEIVER.",
-        "TURN MASTER to move all eight delays.",
+        "TURN MASTER on the M423M: all move.",
         "TURN OFFSET to move one delay alone.",
+        "PUSH an ALIGNMENT key on the M423M.",
+        "PUSH BYP: that delay passes straight through.",
+        "WATCH each DELAY screen."
+      ]
+    },
+    {
+      "model": "M423M",
+      "name": "Master Delay",
+      "does": "ONE COMMON DELAY FOR THE EIGHT GANGED DELAYS",
+      "view": "gangdelay",
+      "archive": null,
+      "from": null,
+      "core": {
+        "repo": "WardBeckSystems/M423-Long-Delay.WBSps.ca",
+        "path": "web/gang-delay.ts",
+        "crate": null
+      },
+      "engine": null,
+      "io": {
+        "in": "none",
+        "out": "none"
+      },
+      "guide": [
+        "TURN MASTER to set the common delay.",
         "PUSH an ALIGNMENT key to add its time.",
-        "PUSH BYP to pass one delay straight through."
+        "WATCH the COMMON DELAY screen."
       ]
     }
   ]
