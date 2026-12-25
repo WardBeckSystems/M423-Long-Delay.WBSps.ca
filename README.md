@@ -136,6 +136,26 @@ curl -s localhost:8467/api/racks -d '{"id":"M423","on":false}'   # out: straight
 ```
 <!-- /made:api -->
 
+### Request fields for the M423
+
+`POST /api/racks` body: `{"id": "M423", "on": true, "source": "<flow identifier>", "settings": {…}}`. Send only the
+fields that you change.
+
+| Setting | Value |
+|---|---|
+| `insert` | `true` (delayed) or `false` (straight through) |
+| `sel` | the selected tap, 1 … 4 |
+| `ms`, `level_db` | time (0 … 60000) and level (−60 = OFF … +6) of the selected tap |
+| `ms1` … `ms4` | time of each tap |
+| `level1_db` … `level4_db` | level of each tap |
+| `temp_c` | air temperature, −20 … 50 |
+| `dump` | `true`: DUMP |
+
+The settings `samples`, `metres`, `feet` and `rebuild` are read only. A bad value changes none of the settings.
+
+`GET /api/racks/M423?ms=500` also changes a module (the control URL (Uniform Resource Locator) in its SDP (Session
+Description Protocol) uses it). Do not use this path to only read.
+
 ## Parameters
 
 <!-- made:params -->
@@ -180,19 +200,19 @@ Crate [`wbs-m423`](https://github.com/WardBeckSystems/M423-Long-Delay.WBSps.ca/t
 | Public item | What it does |
 |---|---|
 | `const TAPS: usize = 4` | The most taps. |
-| `const MAX_MS: f64 = 60_000.0` | The longest delay, ms. |
-| `const OFF_DB: f64 = -60.0` | A tap at or below this level is off, dB. |
-| `const MAX_DB: f64 = 6.0` | The highest tap level, dB. |
-| `const SOUND_20C: f64 = 343.0` | The speed of sound at 20 °C, m/s. |
-| `const DUMP_SPEED: f64 = 0.02` | The delay gained per second of a rebuild, s/s (the read 2 % slower than the write). |
-| `fn sound_speed(t: f64) -> f64` | Gives the speed of sound at `t` °C, m/s. |
-| `fn lagrange(mu: f64) -> [f64; 4]` | Gives the four 3rd-order Lagrange weights for reading `mu` (0 … 3) samples after the first of four. |
+| `const LONGEST_MILLISECONDS: f64 = 60_000.0` | The longest delay, milliseconds. |
+| `const OFF_DECIBELS: f64 = -60.0` | A tap at or below this level is off, decibels. |
+| `const HIGHEST_DECIBELS: f64 = 6.0` | The highest tap level, decibels. |
+| `const SOUND_SPEED_AT_20_CELSIUS: f64 = 343.0` | The speed of sound at 20 °C, metres a second. |
+| `const DUMP_SPEED: f64 = 0.02` | The delay gained per second of a rebuild, seconds a second (the read 2 percent slower than the write). |
+| `fn sound_speed(celsius: f64) -> f64` | Gives the speed of sound at `celsius` °C, metres a second. |
+| `fn lagrange(position: f64) -> [f64; 4]` | Gives the four third-order Lagrange weights for reading `position` (0 … 3) samples after the first of four. |
 | `struct LongDelay` | The M423: the taps, the ring of every channel and the write count. |
-| `fn new() -> LongDelay` (`LongDelay`) | Tap 1 at 100 ms and 0 dB, the others OFF; 20 °C; IN. |
+| `fn new() -> LongDelay` (`LongDelay`) | Tap 1 at 100 milliseconds and 0 decibels, the others OFF; 20 °C; IN. |
 | `fn rebuilding(&self) -> bool` (`LongDelay`) | Gives true while a tap is below its time (after a DUMP). |
-| `fn process(&mut self, sample_rate: u32, chans: &mut [&mut [f32]])` (`LongDelay`) | Runs one block: each channel written into its ring, then the taps read back between the samples and summed. |
+| `fn process(&mut self, sample_rate: u32, channels: &mut [&mut [f32]])` (`LongDelay`) | Runs one block: each channel written into its ring, then the taps read back between the samples and summed. |
 | `fn settings(&self) -> Value` (`LongDelay`) | Gives the settings. |
-| `fn set(&mut self, c: &Map<String, Value>) -> Result<(), String>` (`LongDelay`) | Changes settings; all checked first (a bad value changes nothing). |
+| `fn set(&mut self, changes: &Map<String, Value>) -> Result<(), String>` (`LongDelay`) | Changes settings; all checked first (a bad value changes nothing). |
 | `fn meters(&self) -> Value` (`LongDelay`) | Gives the meters. |
 
 Insert id: `M423`, in the list `MODULES` of [`wbs-inserts`](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core/tree/main/inserts). Each one has the same hooks there (`Dsp`): `process`, `settings`, `set`, `meters`. Its meters: `lamp`, `rebuild`, `now`.
@@ -223,7 +243,7 @@ wbs-m423 = { git = "https://github.com/WardBeckSystems/M423-Long-Delay.WBSps.ca"
 The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
 
 ```rust
-//! Delays one click by 500.01 ms (a place between two samples), on one channel, with no Tap.
+//! Delays one click by 500.01 milliseconds (a place between two samples), on one channel, with no Tap.
 use serde_json::json;
 use wbs_m423::LongDelay;
 
@@ -233,7 +253,7 @@ fn main() {
     let mut sound = vec![0.0f32; 48_000];
     sound[0] = 1.0; // the click
     delay.process(48_000, &mut [&mut sound]);
-    let at = (0..sound.len()).max_by(|a, b| sound[*a].abs().total_cmp(&sound[*b].abs())).unwrap();
+    let at = (0..sound.len()).max_by(|first, second| sound[*first].abs().total_cmp(&sound[*second].abs())).unwrap();
     assert_eq!(at, 24_000);
     println!("the click comes out at sample {at}: {} m away", delay.settings()["metres"]);
 }
@@ -257,7 +277,7 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `Long-Delay.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  mountLazy(longdelayStageEl, () => import('../Long-Delay.WBSps.ca/web'), (m, el) => new m.LongDelayView(el).build());
+  mountLazy(longdelayStageElement, () => import('../Long-Delay.WBSps.ca/web'), (loaded, element) => new loaded.LongDelayView(element).build());
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -292,6 +312,25 @@ node tools/module-test.mjs Long-Delay.WBSps.ca
 [Ward-Beck-Plugin-Core](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core) `inserts` wraps the crate as the
 insert `M423`; the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) runs it
 (`apps/racks`, `/api/racks`), where this repo is also mounted at `modules/Long-Delay.WBSps.ca`.
+
+## Install
+
+The Audio Tap contains the plugin of this module. The XTM contains the face. You do not install the module alone.
+
+```sh
+git clone --recursive https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap.git
+bash Ward-Beck-Audio-Tap/linux/install.sh
+```
+
+The installer asks for a profile and shows each change before it starts.
+
+## MIDI (Musical Instrument Digital Interface) 2.0
+
+The draft profile is in [midi/README.md](midi/README.md) and [midi/profile.json](midi/profile.json).
+`midi2_profiles.py` writes these files. Do not edit them.
+
+The inserts are one Tap plugin, `racks`. The profile thus lists the parameters of all inserts. The M423 parameters
+start with `racks/m423/`.
 
 ## Licence
 
