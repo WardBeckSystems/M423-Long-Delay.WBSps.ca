@@ -13,7 +13,12 @@ Known answers (48 kHz):
 - **whole_samples_and_long_times_are_exact**: 10 ms → sample 480; 60 s → sample 2 880 000.
 - **four_taps_sum_at_their_levels**: taps at 1, 2, 3 (OFF), 4 ms at 0, −6, OFF, +6 dB.
 - **dump_removes_the_delay_within_one_block_and_rebuilds_at_2_percent**: 2 s of delay, DUMP: the next block's first
-  sample is the input itself; 1 s later 960 samples of delay (0.02 s); back at 2 s and the lamp out 100 s later.
+  sample is the input itself; the delay then grows 0.02 s each second, in splices; back at 2 s and the lamp out 100 s
+  later.
+- **the_rebuild_keeps_the_pitch**: tones of 97.3, 131, 219.7 and 997 Hz during a rebuild: pitch within 0.1 %, no
+  sample step above 1.1 times the source's.
+- **no_tap_airs_what_was_held_back_and_channels_stay_together**: after DUMP a second tap plays nothing from before it;
+  two equal channels stay equal through a rebuild.
 - **distance_at_a_temperature** (100 ms: 34.3 m at 20 °C, 33.11 m at 0 °C), **settings_round_trip_and_bad_values_change_nothing**,
   **out_is_straight_through**.
 

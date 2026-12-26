@@ -13,9 +13,13 @@
 //! second, the venues' 343 metres a second (`PLACE.STAGE.WBSps.ca/rust/venues/src/pan.rs` `SOUND_MS`) at 20 °C.
 //!
 //! DUMP (an action): every tap's delay drops by the shortest tap's at once, within the block (the shortest goes to 0:
-//! what was held back is gone, the caller's words never aired); then the delay rebuilds, the read 2 percent slower than
-//! the write (`DUMP_SPEED`: 0.02 seconds more delay each second) until each tap is back at its time; the REBUILD lamp is
+//! what was held back is gone, the caller's words never aired: no tap reads a sample from before the DUMP again); then
+//! the delay rebuilds by 0.02 seconds each second (`DUMP_SPEED`) until each tap is back at its time; the REBUILD lamp is
 //! lit till then. A change of TIME outside a rebuild jumps, as the M423K's.
+//!
+//! Pitch kept: the read runs at the rate of the write, and the delay grows by splices. Each splice goes back
+//! `SHORTEST_SPLICE_SECONDS` … `LONGEST_SPLICE_SECONDS`, to the place that correlates best with what is playing (a whole
+//! number of pitch periods of a voice), and crossfades there over `SPLICE_FADE_SECONDS`.
 //!
 //! Settings: `insert`, `sel` (the selected tap, the one the TIME / LEVEL keys work on, 1 … 4), `ms` and `level_db` (the
 //! selected tap's), `ms1` … `ms4`, `level1_db` … `level4_db` (every tap's, for a save), `temp_c` (−20 … 50), `dump` (an
@@ -33,9 +37,15 @@ pub const OFF_DECIBELS: f64 = -60.0;
 pub const HIGHEST_DECIBELS: f64 = 6.0;
 /// The speed of sound at 20 °C, metres a second. Why: the venues' `SOUND_MS`.
 pub const SOUND_SPEED_AT_20_CELSIUS: f64 = 343.0;
-/// The delay gained per second of a rebuild, seconds a second (the read 2 percent slower than the write). Why: the
-/// audit's "rebuilds at ≤ 2 % speed change".
+/// The delay gained per second of a rebuild, seconds a second (the programme runs 2 percent longer). Why: the audit's
+/// "rebuilds at ≤ 2 % speed change".
 pub const DUMP_SPEED: f64 = 0.02;
+/// The shortest splice of a rebuild, seconds. Why: a shorter one would splice more often.
+const SHORTEST_SPLICE_SECONDS: f64 = 0.005;
+/// The longest splice of a rebuild, seconds. Why: one pitch period of a 50 hertz tone; longer is heard as an echo.
+const LONGEST_SPLICE_SECONDS: f64 = 0.020;
+/// The crossfade of a splice, and the stretch of sound compared to find its place, seconds.
+const SPLICE_FADE_SECONDS: f64 = 0.010;
 /// Feet in a metre.
 const FEET_PER_METRE: f64 = 3.280_839_9;
 
@@ -60,13 +70,28 @@ pub fn lagrange(position: f64) -> [f64; 4] {
     weights
 }
 
-/// One tap: its time (milliseconds), level (decibels), and its delay now in samples (below the time while it
-/// rebuilds).
+/// One tap: its time (milliseconds), level (decibels), its delay now in samples (below the time while it rebuilds), and
+/// the splice of that rebuild.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Tap {
     milliseconds: f64,
     level_decibels: f64,
     now: f64,
+    /// Delay earned by the rebuild and not yet spliced in, samples.
+    owed: f64,
+    /// The delay the running crossfade comes from, samples.
+    previous: f64,
+    /// Samples of the running crossfade still to play (0: no crossfade).
+    fade_left: usize,
+}
+
+impl Tap {
+    /// Puts the delay at `delay` samples at once, with no splice. Why: a new rate, a DUMP or a change of TIME.
+    fn jump(&mut self, delay: f64) {
+        self.now = delay;
+        self.owed = 0.0;
+        self.fade_left = 0;
+    }
 }
 
 /// The M423: the taps, the ring of every channel and the write count.
@@ -82,6 +107,8 @@ pub struct LongDelay {
     written: usize,
     /// DUMP pressed: done at the next block.
     dump: bool,
+    /// The write count at the last DUMP: no sample from before it is read again.
+    dumped_at: usize,
 }
 
 impl Default for LongDelay {
@@ -106,10 +133,10 @@ fn flag(name: &str, value: &Value) -> Result<bool, String> {
 impl LongDelay {
     /// Tap 1 at 100 milliseconds and 0 decibels, the others OFF; 20 °C; IN. Why: the M423K's default, one tap.
     pub fn new() -> LongDelay {
-        let off = Tap { milliseconds: 0.0, level_decibels: OFF_DECIBELS, now: 0.0 };
+        let off = Tap { milliseconds: 0.0, level_decibels: OFF_DECIBELS, now: 0.0, owed: 0.0, previous: 0.0, fade_left: 0 };
         LongDelay {
-            insert: true, taps: [Tap { milliseconds: 100.0, level_decibels: 0.0, now: -1.0 }, off, off, off], selected: 1,
-            temperature_celsius: 20.0, rate: 0, rings: Vec::new(), mask: 0, written: 0, dump: false,
+            insert: true, taps: [Tap { milliseconds: 100.0, level_decibels: 0.0, now: -1.0, ..off }, off, off, off], selected: 1,
+            temperature_celsius: 20.0, rate: 0, rings: Vec::new(), mask: 0, written: 0, dump: false, dumped_at: 0,
         }
     }
 
@@ -129,13 +156,83 @@ impl LongDelay {
     /// Makes the rings long enough for the longest tap. Why: a minute of 64 channels is 737 megabytes: only what is used.
     fn size(&mut self, channel_count: usize) {
         let longest = (0..TAPS).filter(|&tap| self.on(tap)).map(|tap| self.target(tap)).fold(0.0, f64::max);
-        let need = (longest.ceil() as usize + 4).next_power_of_two();
+        // the splice search looks one comparison stretch beyond the longest delay
+        let need = (longest.ceil() as usize + self.samples_in(SPLICE_FADE_SECONDS) + 4).next_power_of_two();
         if self.rings.len() != channel_count || need > self.mask + 1 {
             // Longer (or new channels): a new ring, silent (the history is lost; the time jumped anyway).
             let length = need.max(self.mask + 1).max(1024);
             self.rings = vec![vec![0.0; length]; channel_count];
             self.mask = length - 1;
         }
+    }
+
+    /// Gives `seconds` as whole samples at the rate now.
+    fn samples_in(&self, seconds: f64) -> usize {
+        (seconds * self.rate as f64).round() as usize
+    }
+
+    /// Gives the sample of `channel` written `age` samples before `write_place`; silence for one from before the last
+    /// DUMP. Why: what was held back is never aired, by any tap.
+    fn sample(&self, channel: usize, write_place: usize, age: usize) -> f64 {
+        if age > write_place - self.dumped_at.min(write_place) {
+            return 0.0;
+        }
+        self.rings[channel][write_place.wrapping_sub(age) & self.mask] as f64
+    }
+
+    /// Reads `channel` `delay` samples behind `write_place`, between the samples.
+    fn read(&self, channel: usize, write_place: usize, (base, weights): (usize, [f64; 4])) -> f64 {
+        (0..4).map(|point| weights[point] * self.sample(channel, write_place, base + point)).sum()
+    }
+
+    /// Gives how many samples further back the next splice goes: the lag from `shortest` to `longest` at which the sound
+    /// before `delay` correlates best (all channels summed); `longest` in silence.
+    ///
+    /// Why: a splice of a whole number of pitch periods keeps the waveform continuous, so the pitch is kept.
+    fn splice_lag(&self, write_place: usize, delay: usize, shortest: usize, longest: usize) -> usize {
+        let window = self.samples_in(SPLICE_FADE_SECONDS);
+        let history: Vec<f64> = (0..window + longest)
+            .map(|back| (0..self.rings.len()).map(|channel| self.sample(channel, write_place, delay + back)).sum())
+            .collect();
+        let mut best = (longest, 0.0);
+        for lag in shortest..=longest {
+            let (mut product, mut energy) = (0.0, 0.0);
+            for (playing, earlier) in history[..window].iter().zip(&history[lag..lag + window]) {
+                product += playing * earlier;
+                energy += earlier * earlier;
+            }
+            let score = if energy > 0.0 { product / energy.sqrt() } else { 0.0 };
+            if score > best.1 { best = (lag, score); }
+        }
+        best.0
+    }
+
+    /// Moves tap `tap` on by one sample of a rebuild: earns `DUMP_SPEED` of delay, and splices it in when there is enough.
+    fn rebuild(&mut self, tap: usize, write_place: usize, target: f64) {
+        let mut state = self.taps[tap];
+        state.fade_left = state.fade_left.saturating_sub(1);
+        let remaining = target - state.now;
+        if remaining > 1e-9 {
+            state.owed += DUMP_SPEED;
+            let shortest = self.samples_in(SHORTEST_SPLICE_SECONDS);
+            let longest = self.samples_in(LONGEST_SPLICE_SECONDS);
+            // The last splice goes exactly to the time; the others leave at least a shortest splice for it.
+            let last = remaining <= longest as f64;
+            let needed = if last { remaining } else { longest as f64 };
+            if state.fade_left == 0 && state.owed >= needed - 1e-6 {
+                let step = if last {
+                    remaining
+                } else {
+                    let reach = longest.min((remaining - shortest as f64) as usize).max(shortest);
+                    self.splice_lag(write_place, state.now as usize, shortest, reach) as f64
+                };
+                state.previous = state.now;
+                state.now = if last { target } else { state.now + step };
+                state.owed -= step;
+                state.fade_left = self.samples_in(SPLICE_FADE_SECONDS);
+            }
+        }
+        self.taps[tap] = state;
     }
 
     /// Runs one block: each channel written into its ring, then the taps read back between the samples and summed.
@@ -149,24 +246,31 @@ impl LongDelay {
             self.rate = sample_rate;
             self.rings.clear();
             for tap in 0..TAPS {
-                self.taps[tap].now = self.target(tap);
+                let target = self.target(tap);
+                self.taps[tap].jump(target);
             }
         }
         // A tap with no delay yet (new) or a TIME changed outside a rebuild: it jumps there; while rebuilding it may
         // only shorten.
         for tap in 0..TAPS {
             let target = self.target(tap);
-            if self.taps[tap].now < 0.0 { self.taps[tap].now = target; }
-            if self.taps[tap].now > target { self.taps[tap].now = target; }
+            if self.taps[tap].now < 0.0 || self.taps[tap].now > target { self.taps[tap].jump(target); }
         }
         if !self.rebuilding() {
-            for tap in 0..TAPS { self.taps[tap].now = self.target(tap); }
+            for tap in 0..TAPS {
+                let target = self.target(tap);
+                if self.taps[tap].now != target { self.taps[tap].jump(target); }
+            }
         }
         if self.dump {
             self.dump = false;
             let shortest = (0..TAPS).filter(|&tap| self.on(tap)).map(|tap| self.taps[tap].now).fold(f64::INFINITY, f64::min);
             if shortest.is_finite() {
-                for tap in 0..TAPS { self.taps[tap].now = (self.taps[tap].now - shortest).max(0.0); }
+                for tap in 0..TAPS {
+                    let delay = (self.taps[tap].now - shortest).max(0.0);
+                    self.taps[tap].jump(delay);
+                }
+                self.dumped_at = self.written;
             }
         }
         self.size(channels.len());
@@ -179,29 +283,40 @@ impl LongDelay {
             return;
         }
         let gains: Vec<(usize, f64)> = (0..TAPS).filter(|&tap| self.on(tap) || tap == 0).map(|tap| (tap, if self.on(tap) { 10f64.powf(self.taps[tap].level_decibels / 20.0) } else { 0.0 })).collect();
-        let step = DUMP_SPEED;
         let frames = channels[0].len();
         let targets: Vec<f64> = (0..TAPS).map(|tap| self.target(tap)).collect();
         let mask = self.mask;
+        let fade_length = self.samples_in(SPLICE_FADE_SECONDS);
+        // Reads between the samples: the first of the four samples and their weights.
+        let place = |delay: f64| {
+            let base = if delay >= 1.0 { delay.floor() as usize - 1 } else { 0 };
+            (base, lagrange(delay - base as f64))
+        };
         for frame in 0..frames {
             let write_place = self.written + frame;
-            // the delays of this sample (a rebuild adds 2 percent of a sample each sample)
-            let mut reads = [(0usize, [0.0f64; 4], 0.0f64); TAPS];
+            for (channel_index, channel) in channels.iter().enumerate() {
+                self.rings[channel_index][write_place & mask] = channel[frame];
+            }
+            // the reads of this sample: during a splice, the one it comes from and the one it goes to
+            let mut reads = [(place(0.0), None, 0.0f64); TAPS];
             for (read_index, &(tap, gain)) in gains.iter().enumerate() {
-                let delay = self.taps[tap].now;
-                let base = if delay >= 1.0 { delay.floor() as usize - 1 } else { 0 };
-                reads[read_index] = (base, lagrange(delay - base as f64), gain);
-                if delay < targets[tap] { self.taps[tap].now = (delay + step).min(targets[tap]); }
+                self.rebuild(tap, write_place, targets[tap]);
+                let state = self.taps[tap];
+                let splice = (state.fade_left > 0).then(|| {
+                    // raised cosine from the old read (share 0) to the new one (share 1); the two gains add to 1
+                    let share = 0.5 - 0.5 * (std::f64::consts::PI * (1.0 - state.fade_left as f64 / fade_length as f64)).cos();
+                    (place(state.previous), share)
+                });
+                reads[read_index] = (place(state.now), splice, gain);
             }
             for (channel_index, channel) in channels.iter_mut().enumerate() {
-                let ring = &mut self.rings[channel_index];
-                ring[write_place & mask] = channel[frame];
                 let mut output = 0.0f64;
-                for &(base, weights, gain) in reads.iter().take(gains.len()) {
+                for &(now, splice, gain) in reads.iter().take(gains.len()) {
                     if gain == 0.0 { continue; }
-                    let at = write_place.wrapping_sub(base);
-                    let read = weights[0] * ring[at & mask] as f64 + weights[1] * ring[at.wrapping_sub(1) & mask] as f64
-                        + weights[2] * ring[at.wrapping_sub(2) & mask] as f64 + weights[3] * ring[at.wrapping_sub(3) & mask] as f64;
+                    let mut read = self.read(channel_index, write_place, now);
+                    if let Some((previous, share)) = splice {
+                        read = share * read + (1.0 - share) * self.read(channel_index, write_place, previous);
+                    }
                     output += gain * read;
                 }
                 channel[frame] = output as f32;
@@ -369,11 +484,76 @@ mod tests {
         assert!(delay.rebuilding());
         assert_eq!(delay.meters()["rebuild"], json!(true));
         run(&mut delay, &vec![0.0; RATE as usize - 256], 256);
+        // the delay grows in splices of at most 20 milliseconds, so it is never more than one splice behind
         let now = delay.meters()["now"][0].as_f64().unwrap();
-        assert!((now - 0.02 * RATE as f64).abs() < 1.0, "after 1 s: {now} samples");
+        assert!(now <= 0.02 * RATE as f64 + 1.0, "after 1 s: {now} samples");
+        run(&mut delay, &vec![0.0; 9 * RATE as usize], 4096);
+        let now = delay.meters()["now"][0].as_f64().unwrap();
+        assert!((now - 0.2 * RATE as f64).abs() <= 0.02 * RATE as f64 + 1.0, "after 10 s: {now} samples");
         run(&mut delay, &vec![0.0; 100 * RATE as usize], 4096);
         assert!(!delay.rebuilding());
         assert_eq!(delay.meters()["now"][0], json!(2.0 * RATE as f64));
+    }
+
+    /// Gives `length` samples of a voice-like tone: `fundamental` hertz and its second and third harmonics.
+    fn tone(fundamental: f64, start: usize, length: usize) -> Vec<f32> {
+        (start..start + length)
+            .map(|index| {
+                let angle = 2.0 * std::f64::consts::PI * fundamental * index as f64 / RATE as f64;
+                (0.5 * angle.sin() + 0.25 * (2.0 * angle).sin() + 0.1 * (3.0 * angle).sin()) as f32
+            })
+            .collect()
+    }
+    /// Gives the frequency of the rising zero crossings of `sound`, hertz.
+    fn frequency(sound: &[f32]) -> f64 {
+        let crossings: Vec<f64> = sound.windows(2).enumerate().filter(|(_, pair)| pair[0] < 0.0 && pair[1] >= 0.0)
+            .map(|(index, pair)| index as f64 + (-pair[0] / (pair[1] - pair[0])) as f64)
+            .collect();
+        (crossings.len() - 1) as f64 / (crossings[crossings.len() - 1] - crossings[0]) * RATE as f64
+    }
+    /// Gives the largest step from one sample to the next.
+    fn largest_step(sound: &[f32]) -> f32 {
+        sound.windows(2).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f32::max)
+    }
+
+    #[test]
+    fn the_rebuild_keeps_the_pitch() {
+        // The stated limit: during a rebuild the pitch stays within 0.1 percent (under 2 cents) and no sample step is
+        // more than 10 percent above the largest of the source (no click). A 2 percent slow read would be 34 cents flat.
+        for fundamental in [97.3, 131.0, 219.7, 997.0] {
+            let mut delay = LongDelay::new();
+            set(&mut delay, json!({"ms": 1000.0}));
+            run(&mut delay, &tone(fundamental, 0, 2 * RATE as usize), 256);
+            set(&mut delay, json!({"dump": true}));
+            let input = tone(fundamental, 2 * RATE as usize, 40 * RATE as usize);
+            let output = run(&mut delay, &input, 256);
+            let rebuilt = &output[RATE as usize..];
+            let measured = frequency(rebuilt);
+            assert!((measured / fundamental - 1.0).abs() < 0.001, "{fundamental} hertz came out at {measured}");
+            assert!(largest_step(rebuilt) <= 1.1 * largest_step(&input), "click at {fundamental} hertz: {}", largest_step(rebuilt));
+        }
+    }
+
+    #[test]
+    fn no_tap_airs_what_was_held_back_and_channels_stay_together() {
+        let mut delay = LongDelay::new();
+        set(&mut delay, json!({"ms1": 500.0, "level1_db": 0.0, "ms2": 900.0, "level2_db": 0.0}));
+        let mut left = vec![0.5f32; RATE as usize];
+        let mut right = left.clone();
+        delay.process(RATE, &mut [&mut left, &mut right]);
+        set(&mut delay, json!({"dump": true}));
+        // silence after the DUMP: tap 2, 400 milliseconds behind tap 1, must not play the loud second held before it
+        let mut left = vec![0.0f32; 30 * RATE as usize];
+        let mut right = left.clone();
+        delay.process(RATE, &mut [&mut left, &mut right]);
+        assert!(left.iter().chain(&right).all(|&sample| sample == 0.0));
+        assert!(!delay.rebuilding());
+        // the same click on both channels comes out on both at the same samples, during a rebuild too
+        set(&mut delay, json!({"dump": true}));
+        let mut left = tone(131.0, 0, 3 * RATE as usize);
+        let mut right = left.clone();
+        delay.process(RATE, &mut [&mut left, &mut right]);
+        assert_eq!(left, right);
     }
 
     #[test]

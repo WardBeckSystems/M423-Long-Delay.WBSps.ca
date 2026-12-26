@@ -71,9 +71,11 @@ delayed sound is the flow `<source>.Delayed`: pick it in the router.
 **Fractional.** Every tap is read by a 3rd-order Lagrange interpolator over four samples: exact on whole samples, a
 0.5-sample delay is the analytic one (weights 5/16, 15/16, −5/16, 1/16; phase delay 0.5 sample at 1 kHz).
 
-**DUMP.** All taps drop by the shortest tap's delay within the block: what was held back is never aired. Then the delay
-rebuilds with the read 2 % slower than the write (0.02 s more delay each second; a 10 s programme delay is back in
-about 8 min), the REBUILD lamp lit till then. A change of TIME outside a rebuild jumps, as the M423K's.
+**DUMP.** All taps drop by the shortest tap's delay within the block: what was held back is never aired, by any tap. Then the delay
+rebuilds by 0.02 s each second (a 10 s programme delay is back in about 8 min), the REBUILD lamp lit till then. **The
+pitch is kept:** the read runs at the rate of the write, and the delay grows in splices of 5 … 20 ms, each placed where
+the sound matches itself (a whole pitch period of a voice) and crossfaded over 10 ms. The tests hold a tone to within
+0.1 % of its pitch during a rebuild. All channels splice together. Picture is not delayed or dumped by this module. A change of TIME outside a rebuild jumps, as the M423K's.
 
 The ring is in memory and only as long as the longest tap (11 MB a channel for a minute at 48 kHz); the CLD keeps the
 hours on disk. Output flow `<source>.Delayed`.
@@ -204,7 +206,7 @@ Crate [`wbs-m423`](https://github.com/WardBeckSystems/M423-Long-Delay.WBSps.ca/t
 | `const OFF_DECIBELS: f64 = -60.0` | A tap at or below this level is off, decibels. |
 | `const HIGHEST_DECIBELS: f64 = 6.0` | The highest tap level, decibels. |
 | `const SOUND_SPEED_AT_20_CELSIUS: f64 = 343.0` | The speed of sound at 20 °C, metres a second. |
-| `const DUMP_SPEED: f64 = 0.02` | The delay gained per second of a rebuild, seconds a second (the read 2 percent slower than the write). |
+| `const DUMP_SPEED: f64 = 0.02` | The delay gained per second of a rebuild, seconds a second (the programme runs 2 percent longer). |
 | `fn sound_speed(celsius: f64) -> f64` | Gives the speed of sound at `celsius` °C, metres a second. |
 | `fn lagrange(position: f64) -> [f64; 4]` | Gives the four third-order Lagrange weights for reading `position` (0 … 3) samples after the first of four. |
 | `struct LongDelay` | The M423: the taps, the ring of every channel and the write count. |
