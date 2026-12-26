@@ -2,6 +2,10 @@
 
 ## Automated
 
+From a clone of this repository alone: `node test/run.mjs` (it fetches the shell that
+[module-interface.json](module-interface.json) names and writes `test/results/`; the guide is "Test a module" in the XTM's
+[docs/SDK.md](https://github.com/WardBeckSystems/XTM.WBSps.ca/blob/main/docs/SDK.md#test-a-module)).
+
 DSP, in `rust/` of this repo, in a checkout of its own or the XTM's (the Audio Tap's workspace does not list the crate,
 so `-p wbs-m423` does not find it there): `cargo test`.
 Known answers (48 kHz):
