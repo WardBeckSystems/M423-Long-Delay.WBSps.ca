@@ -362,7 +362,7 @@ Each named delay has a key that says what it follows:
 | HDR | the dynamic range converter |
 | FRC | the frame rate converter |
 
-As new, ALIGNMENT 1 … 4 follow CHR, SCL, HDR and FRC and are engaged: a function that is off reports 0. TAKE SYNC moves
+As new, ALIGNMENT 1 … 4 follow CHR, SCL, HDR and FRC and are engaged: a function that is off reports 0. The SYNC key (TAKE SYNC) moves
 the master by the offset that the AV (audio and video) sync analyzer X768 measures.
 
 Tests: `node --experimental-strip-types test/gang-arithmetic.test.mjs` (the page) and `cargo test -p wbs-racks gang`

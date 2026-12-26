@@ -238,7 +238,7 @@ const CONTROLLER_FACE: InsertFace = {
       [0.01, '+.01', 0, LONGEST_MILLISECONDS, 'master 0.01 ms longer'], [1, '+1', 0, LONGEST_MILLISECONDS, 'master 1 ms longer']]),
     byFrame: keys(CONTROLLER, 'master', [[-oneFrame(gang), '−FR', 0, LONGEST_MILLISECONDS, 'master one frame shorter'], [-1000 / SAMPLE_RATE, '−SMP', 0, LONGEST_MILLISECONDS, 'master one sample shorter'],
       [1000 / SAMPLE_RATE, '+SMP', 0, LONGEST_MILLISECONDS, 'master one sample longer'], [oneFrame(gang), '+FR', 0, LONGEST_MILLISECONDS, 'master one frame longer']]),
-    takeSync: keys(CONTROLLER, 'take', [[1, 'TAKE SYNC', 0, 1, 'move the master by the offset the AV sync analyzer X768 measures']]),
+    takeSync: keys(CONTROLLER, 'take', [[1, 'SYNC', 0, 1, 'move the master by the offset the AV sync analyzer X768 measures']]),
     ...Object.fromEntries(Array.from({ length: NAMED }, (unused, index) => index).flatMap((index) => [
       [`named${index}`, screen(`named${index}`)],
       [`follow${index}`, keys(CONTROLLER, `follow${index}`, [[1, `<span data-gang-follow="${index}">${FOLLOWS[gang.follow[index]!]![1]}</span>`, 0, FOLLOWS.length, `what ALIGNMENT ${index + 1} follows: its own time, chroma keyer, scaler, dynamic range converter, frame rate converter`]])],
