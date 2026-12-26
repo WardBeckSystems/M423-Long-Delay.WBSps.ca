@@ -75,7 +75,10 @@ delayed sound is the flow `<source>.Delayed`: pick it in the router.
 rebuilds by 0.02 s each second (a 10 s programme delay is back in about 8 min), the REBUILD lamp lit till then. **The
 pitch is kept:** the read runs at the rate of the write, and the delay grows in splices of 5 … 20 ms, each placed where
 the sound matches itself (a whole pitch period of a voice) and crossfaded over 10 ms. The tests hold a tone to within
-0.1 % of its pitch during a rebuild. All channels splice together. Picture is not delayed or dumped by this module. A change of TIME outside a rebuild jumps, as the M423K's.
+0.1 % of its pitch during a rebuild. All channels splice together. Picture is not delayed or dumped by this module. 
+**A change of TIME** is click free and keeps the pitch: the read crossfades over 10 ms from the old delay to the new
+one. A longer TIME plays on at the old delay until the ring holds enough sound for the new one (REBUILD lit), then
+crossfades, so there is no silence and no hard edge: the longer delay is there after the difference of the two times.
 
 The ring is in memory and only as long as the longest tap (11 MB a channel for a minute at 48 kHz); the CLD keeps the
 hours on disk. Output flow `<source>.Delayed`.
@@ -342,7 +345,25 @@ Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licens
 
 TIMING → GANGED DELAY (`#gangdelay`): eight delays and one controller, ten modules wide
 ([XTM issue 274](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/274)). Each delay is an M423 engine
-(`M423.201` … `M423.208`); the controller sends each one `master + engaged ALIGNMENT delays + offset`, from 0 to 60 s.
-The master, offsets and named delays are kept in the browser. A change of time jumps, as the M423's does.
+(`M423.201` … `M423.208`); each gets `master + engaged ALIGNMENT delays + offset`, from 0 to 60 s. A change of time is
+click free, as the M423's.
 
-Test: `node --experimental-strip-types test/gang-arithmetic.test.mjs`
+The Audio Tap holds the controller and sets the engines, so the delays follow with no page open
+(`GET` and `POST /api/racks/gang`, kept in `gang.json`; every setting is a parameter `racks/gang/…`, so presets and the
+control protocols have it). With a Tap of before, the browser keeps the settings and sends the totals itself.
+
+Each named delay has a key that says what it follows:
+
+| Key | ALIGNMENT follows |
+|---|---|
+| MAN | its own stored time |
+| CHR | the chroma keyer (`vmix/chroma/alignment_milliseconds`) |
+| SCL | the scaler |
+| HDR | the dynamic range converter |
+| FRC | the frame rate converter |
+
+As new, ALIGNMENT 1 … 4 follow CHR, SCL, HDR and FRC and are engaged: a function that is off reports 0. TAKE SYNC moves
+the master by the offset that the AV (audio and video) sync analyzer X768 measures.
+
+Tests: `node --experimental-strip-types test/gang-arithmetic.test.mjs` (the page) and `cargo test -p wbs-racks gang`
+in the Audio Tap (the controller).
