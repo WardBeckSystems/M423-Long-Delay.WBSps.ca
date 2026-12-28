@@ -1,5 +1,128 @@
 # M423-Long-Delay.WBSps.ca
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M423 Long Delay
+
+```mermaid
+flowchart LR
+    M423__input(["RECEIVER"])
+    M423__rack{{"RACK ON"}}
+    M423__pre[/"PRE GAIN AND DRIVE"\]
+    M423__ring["DELAY RING"]
+    M423__keys[["SELECTED TAP KEYS"]]
+    M423__dump[["DUMP AND REBUILD"]]
+    M423__splice>"SPLICE SEARCH"]
+    M423__distance>"DISTANCE SCREEN"]
+    M423__tap1["TAP 1 READ"]
+    M423__tap2["TAP 2 READ"]
+    M423__tap3["TAP 3 READ"]
+    M423__tap4["TAP 4 READ"]
+    M423__sum(("TAP SUM"))
+    M423__in{{"IN"}}
+    M423__post[/"DRIVE OUT AND TRIM"\]
+    M423__output(["DELAYED FLOW"])
+    M423__input --> M423__rack
+    M423__rack --> M423__pre
+    M423__pre --> M423__ring
+    M423__keys -.-> M423__distance
+    M423__splice -.-> M423__dump
+    M423__ring -.-> M423__splice
+    M423__ring --> M423__tap1
+    M423__tap1 --> M423__sum
+    M423__keys -.-> M423__tap1
+    M423__dump -.-> M423__tap1
+    M423__ring --> M423__tap2
+    M423__tap2 --> M423__sum
+    M423__keys -.-> M423__tap2
+    M423__dump -.-> M423__tap2
+    M423__ring --> M423__tap3
+    M423__tap3 --> M423__sum
+    M423__keys -.-> M423__tap3
+    M423__dump -.-> M423__tap3
+    M423__ring --> M423__tap4
+    M423__tap4 --> M423__sum
+    M423__keys -.-> M423__tap4
+    M423__dump -.-> M423__tap4
+    M423__sum --> M423__in
+    M423__in --> M423__post
+    M423__post --> M423__output
+    M423__pre --> M423__in
+    M423__rack --> M423__output
+```
+
+### M423G Ganged Delay
+
+```mermaid
+flowchart LR
+    M423G__input(["RECEIVER"])
+    M423G__rack{{"RACK ON"}}
+    M423G__pre[/"PRE GAIN AND DRIVE"\]
+    M423G__ring["DELAY RING"]
+    M423G__tap["TAP 1 READ"]
+    M423G__in{{"BYPASS"}}
+    M423G__post[/"DRIVE OUT AND TRIM"\]
+    M423G__output(["DELAYED FLOW"])
+    M423G__input --> M423G__rack
+    M423G__rack --> M423G__pre
+    M423G__pre --> M423G__ring
+    M423G__ring --> M423G__tap
+    M423G__tap --> M423G__in
+    M423G__in --> M423G__post
+    M423G__post --> M423G__output
+    M423G__pre --> M423G__in
+    M423G__rack --> M423G__output
+```
+
+### M423M Master Delay
+
+```mermaid
+flowchart LR
+    M423M__master[["MASTER DELAY"]]
+    M423M__follow>"FOLLOWED LATENCY"]
+    M423M__named[["5 ALIGNMENT DELAYS"]]
+    M423M__sync[["TAKE AV SYNC"]]
+    M423M__common(("COMMON DELAY"))
+    M423M__offsets[["8 CHANNEL OFFSETS"]]
+    M423M__bypass[["8 BYPASS KEYS"]]
+    M423M__follow -.-> M423M__named
+    M423M__named -.-> M423M__common
+    M423M__master -.-> M423M__common
+    M423M__sync -.-> M423M__master
+    M423M__common -.-> M423M__offsets
+    M423M__offsets -.-> M423G__tap
+    M423M__bypass -.-> M423G__in
+    M423G__tap["M423G · TAP 1 READ"]:::outside
+    M423G__in["M423G · BYPASS"]:::outside
+    classDef outside stroke-dasharray: 4 4
+```
+
+### M423K Delay 1 to 1000 ms
+
+```mermaid
+flowchart LR
+    M423K__input(["RECEIVER"])
+    M423K__rack{{"RACK ON"}}
+    M423K__pre[/"PRE GAIN AND DRIVE"\]
+    M423K__line["DELAY LINE"]
+    M423K__in{{"IN"}}
+    M423K__post[/"DRIVE OUT AND TRIM"\]
+    M423K__output(["DELAYED FLOW"])
+    M423K__input --> M423K__rack
+    M423K__rack --> M423K__pre
+    M423K__pre --> M423K__line
+    M423K__line --> M423K__in
+    M423K__in --> M423K__post
+    M423K__post --> M423K__output
+    M423K__pre --> M423K__in
+    M423K__rack --> M423K__output
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

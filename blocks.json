@@ -1,0 +1,564 @@
+{
+ "format": 1,
+ "devices": [
+  {
+   "device": "M423",
+   "title": "Long Delay",
+   "plugin": "racks",
+   "source": [
+    "rust/src/lib.rs"
+   ],
+   "blocks": [
+    {
+     "id": "input",
+     "label": "RECEIVER",
+     "role": "input",
+     "does": "The source flow, 1 to 64 channels, read by the Tap racks worker (apps/racks)"
+    },
+    {
+     "id": "rack",
+     "label": "RACK ON",
+     "role": "switch",
+     "does": "Audio pass-through (host: Audio Tap racks)",
+     "parameters": [
+      "racks/m423/on"
+     ]
+    },
+    {
+     "id": "pre",
+     "label": "PRE GAIN AND DRIVE",
+     "role": "gain",
+     "does": "Host preamp: gain -20 to +40 dB, then soft clip tanh(k x)/tanh(k), k = drive/10 (Plugin-Core inserts/src/lib.rs)",
+     "parameters": [
+      "racks/m423/pre_gain_db",
+      "racks/m423/pre_drive"
+     ]
+    },
+    {
+     "id": "ring",
+     "label": "DELAY RING",
+     "role": "delay",
+     "does": "Per channel, as long as the longest tap needs (up to 60 s); filled even when IN is out"
+    },
+    {
+     "id": "keys",
+     "label": "SELECTED TAP KEYS",
+     "role": "control",
+     "does": "TIME and LEVEL work on tap 1 to 4",
+     "parameters": [
+      "racks/m423/sel",
+      "racks/m423/ms",
+      "racks/m423/level_db"
+     ]
+    },
+    {
+     "id": "dump",
+     "label": "DUMP AND REBUILD",
+     "role": "control",
+     "does": "DUMP cuts every tap by the shortest delay; rebuilds 0.02 s per second; REBUILD lamp",
+     "parameters": [
+      "racks/m423/dump",
+      "racks/m423/rebuild"
+     ]
+    },
+    {
+     "id": "splice",
+     "label": "SPLICE SEARCH",
+     "role": "detector",
+     "does": "During rebuild: finds the 5 to 20 ms lag that correlates best"
+    },
+    {
+     "id": "distance",
+     "label": "DISTANCE SCREEN",
+     "role": "meter",
+     "does": "Selected tap as samples, metres and feet at -20 to 50 degrees C (readout only)",
+     "parameters": [
+      "racks/m423/temp_c",
+      "racks/m423/samples",
+      "racks/m423/metres",
+      "racks/m423/feet"
+     ]
+    },
+    {
+     "id": "tap1",
+     "label": "TAP 1 READ",
+     "role": "delay",
+     "does": "0 to 60 s, third order Lagrange; 10 ms raised cosine crossfade on a change; level -60 (off) to +6 dB",
+     "parameters": [
+      "racks/m423/ms1",
+      "racks/m423/level1_db"
+     ]
+    },
+    {
+     "id": "tap2",
+     "label": "TAP 2 READ",
+     "role": "delay",
+     "does": "0 to 60 s, third order Lagrange; 10 ms raised cosine crossfade on a change; level -60 (off) to +6 dB",
+     "parameters": [
+      "racks/m423/ms2",
+      "racks/m423/level2_db"
+     ]
+    },
+    {
+     "id": "tap3",
+     "label": "TAP 3 READ",
+     "role": "delay",
+     "does": "0 to 60 s, third order Lagrange; 10 ms raised cosine crossfade on a change; level -60 (off) to +6 dB",
+     "parameters": [
+      "racks/m423/ms3",
+      "racks/m423/level3_db"
+     ]
+    },
+    {
+     "id": "tap4",
+     "label": "TAP 4 READ",
+     "role": "delay",
+     "does": "0 to 60 s, third order Lagrange; 10 ms raised cosine crossfade on a change; level -60 (off) to +6 dB",
+     "parameters": [
+      "racks/m423/ms4",
+      "racks/m423/level4_db"
+     ]
+    },
+    {
+     "id": "sum",
+     "label": "TAP SUM",
+     "role": "mixer",
+     "does": "The taps added"
+    },
+    {
+     "id": "in",
+     "label": "IN",
+     "role": "switch",
+     "does": "IN out: the input passes straight through",
+     "parameters": [
+      "racks/m423/insert"
+     ]
+    },
+    {
+     "id": "post",
+     "label": "DRIVE OUT AND TRIM",
+     "role": "gain",
+     "does": "Host output stage: soft clip (drive 0 to 100 percent), then -20 to +20 dB (Plugin-Core inserts/src/lib.rs)",
+     "parameters": [
+      "racks/m423/out_drive",
+      "racks/m423/out_db"
+     ]
+    },
+    {
+     "id": "output",
+     "label": "DELAYED FLOW",
+     "role": "output",
+     "does": "The output flow of the module"
+    }
+   ],
+   "connections": [
+    [
+     "input",
+     "rack"
+    ],
+    [
+     "rack",
+     "pre"
+    ],
+    [
+     "pre",
+     "ring"
+    ],
+    [
+     "keys",
+     "distance",
+     "control"
+    ],
+    [
+     "splice",
+     "dump",
+     "control"
+    ],
+    [
+     "ring",
+     "splice",
+     "control"
+    ],
+    [
+     "ring",
+     "tap1"
+    ],
+    [
+     "tap1",
+     "sum"
+    ],
+    [
+     "keys",
+     "tap1",
+     "control"
+    ],
+    [
+     "dump",
+     "tap1",
+     "control"
+    ],
+    [
+     "ring",
+     "tap2"
+    ],
+    [
+     "tap2",
+     "sum"
+    ],
+    [
+     "keys",
+     "tap2",
+     "control"
+    ],
+    [
+     "dump",
+     "tap2",
+     "control"
+    ],
+    [
+     "ring",
+     "tap3"
+    ],
+    [
+     "tap3",
+     "sum"
+    ],
+    [
+     "keys",
+     "tap3",
+     "control"
+    ],
+    [
+     "dump",
+     "tap3",
+     "control"
+    ],
+    [
+     "ring",
+     "tap4"
+    ],
+    [
+     "tap4",
+     "sum"
+    ],
+    [
+     "keys",
+     "tap4",
+     "control"
+    ],
+    [
+     "dump",
+     "tap4",
+     "control"
+    ],
+    [
+     "sum",
+     "in"
+    ],
+    [
+     "in",
+     "post"
+    ],
+    [
+     "post",
+     "output"
+    ],
+    [
+     "pre",
+     "in"
+    ],
+    [
+     "rack",
+     "output"
+    ]
+   ]
+  },
+  {
+   "device": "M423G",
+   "title": "Ganged Delay",
+   "plugin": "racks",
+   "source": [
+    "rust/src/lib.rs"
+   ],
+   "blocks": [
+    {
+     "id": "input",
+     "label": "RECEIVER",
+     "role": "input",
+     "does": "The source flow, 1 to 64 channels, read by the Tap racks worker (apps/racks)"
+    },
+    {
+     "id": "rack",
+     "label": "RACK ON",
+     "role": "switch",
+     "does": "Audio pass-through when out (host: Audio Tap racks)"
+    },
+    {
+     "id": "pre",
+     "label": "PRE GAIN AND DRIVE",
+     "role": "gain",
+     "does": "Host preamp of the M423 engine M423.201 to M423.208"
+    },
+    {
+     "id": "ring",
+     "label": "DELAY RING",
+     "role": "delay",
+     "does": "The M423 engine's ring, up to 60 s"
+    },
+    {
+     "id": "tap",
+     "label": "TAP 1 READ",
+     "role": "delay",
+     "does": "The controller sets tap 1 to the channel delay; crossfaded on a change"
+    },
+    {
+     "id": "in",
+     "label": "BYPASS",
+     "role": "switch",
+     "does": "BYP sets the engine's IN out: straight through"
+    },
+    {
+     "id": "post",
+     "label": "DRIVE OUT AND TRIM",
+     "role": "gain",
+     "does": "Host output stage of the engine"
+    },
+    {
+     "id": "output",
+     "label": "DELAYED FLOW",
+     "role": "output",
+     "does": "One of eight ganged outputs"
+    }
+   ],
+   "connections": [
+    [
+     "input",
+     "rack"
+    ],
+    [
+     "rack",
+     "pre"
+    ],
+    [
+     "pre",
+     "ring"
+    ],
+    [
+     "ring",
+     "tap"
+    ],
+    [
+     "tap",
+     "in"
+    ],
+    [
+     "in",
+     "post"
+    ],
+    [
+     "post",
+     "output"
+    ],
+    [
+     "pre",
+     "in"
+    ],
+    [
+     "rack",
+     "output"
+    ]
+   ]
+  },
+  {
+   "device": "M423M",
+   "title": "Master Delay",
+   "plugin": "racks",
+   "source": [
+    "web/gang-delay.ts",
+    "web/gang-arithmetic.ts"
+   ],
+   "blocks": [
+    {
+     "id": "master",
+     "label": "MASTER DELAY",
+     "role": "control",
+     "does": "0 to 60000 ms"
+    },
+    {
+     "id": "follow",
+     "label": "FOLLOWED LATENCY",
+     "role": "detector",
+     "does": "Latency of chroma key, scaler, dynamic range or frame rate converter, read every 250 ms (host gang.rs)"
+    },
+    {
+     "id": "named",
+     "label": "5 ALIGNMENT DELAYS",
+     "role": "control",
+     "does": "Engaged ones add their own time, or the followed latency"
+    },
+    {
+     "id": "sync",
+     "label": "TAKE AV SYNC",
+     "role": "control",
+     "does": "Master shortened by the X768 analyzer's measured audio minus video offset"
+    },
+    {
+     "id": "common",
+     "label": "COMMON DELAY",
+     "role": "mixer",
+     "does": "Master plus engaged alignment delays"
+    },
+    {
+     "id": "offsets",
+     "label": "8 CHANNEL OFFSETS",
+     "role": "control",
+     "does": "Common plus offset per channel, held in 0 to 60000 ms, sent to the engines"
+    },
+    {
+     "id": "bypass",
+     "label": "8 BYPASS KEYS",
+     "role": "control",
+     "does": "Each takes its engine out"
+    }
+   ],
+   "connections": [
+    [
+     "follow",
+     "named",
+     "control"
+    ],
+    [
+     "named",
+     "common",
+     "control"
+    ],
+    [
+     "master",
+     "common",
+     "control"
+    ],
+    [
+     "sync",
+     "master",
+     "control"
+    ],
+    [
+     "common",
+     "offsets",
+     "control"
+    ],
+    [
+     "offsets",
+     "M423G:tap",
+     "control"
+    ],
+    [
+     "bypass",
+     "M423G:in",
+     "control"
+    ]
+   ]
+  },
+  {
+   "device": "M423K",
+   "title": "Delay 1 to 1000 ms",
+   "plugin": "racks",
+   "source": [],
+   "blocks": [
+    {
+     "id": "input",
+     "label": "RECEIVER",
+     "role": "input",
+     "does": "The source flow, 1 to 64 channels, read by the Tap racks worker (apps/racks)"
+    },
+    {
+     "id": "rack",
+     "label": "RACK ON",
+     "role": "switch",
+     "does": "Audio pass-through (host: Audio Tap racks)",
+     "parameters": [
+      "racks/dly-1k/on"
+     ]
+    },
+    {
+     "id": "pre",
+     "label": "PRE GAIN AND DRIVE",
+     "role": "gain",
+     "does": "Host preamp: gain -20 to +40 dB, then soft clip tanh(k x)/tanh(k), k = drive/10 (Plugin-Core inserts/src/lib.rs)",
+     "parameters": [
+      "racks/dly-1k/pre_gain_db",
+      "racks/dly-1k/pre_drive"
+     ]
+    },
+    {
+     "id": "line",
+     "label": "DELAY LINE",
+     "role": "delay",
+     "does": "1 to 1000 ms to the sample, a change jumps (code: Plugin-Core inserts/src/delay.rs)",
+     "parameters": [
+      "racks/dly-1k/ms"
+     ]
+    },
+    {
+     "id": "in",
+     "label": "IN",
+     "role": "switch",
+     "does": "IN out: straight through",
+     "parameters": [
+      "racks/dly-1k/insert"
+     ]
+    },
+    {
+     "id": "post",
+     "label": "DRIVE OUT AND TRIM",
+     "role": "gain",
+     "does": "Host output stage: soft clip (drive 0 to 100 percent), then -20 to +20 dB (Plugin-Core inserts/src/lib.rs)",
+     "parameters": [
+      "racks/dly-1k/out_drive",
+      "racks/dly-1k/out_db"
+     ]
+    },
+    {
+     "id": "output",
+     "label": "DELAYED FLOW",
+     "role": "output",
+     "does": "The output flow of the module"
+    }
+   ],
+   "connections": [
+    [
+     "input",
+     "rack"
+    ],
+    [
+     "rack",
+     "pre"
+    ],
+    [
+     "pre",
+     "line"
+    ],
+    [
+     "line",
+     "in"
+    ],
+    [
+     "in",
+     "post"
+    ],
+    [
+     "post",
+     "output"
+    ],
+    [
+     "pre",
+     "in"
+    ],
+    [
+     "rack",
+     "output"
+    ]
+   ]
+  }
+ ]
+}

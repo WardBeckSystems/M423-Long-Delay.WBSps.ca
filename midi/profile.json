@@ -34,7 +34,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -246,6 +247,539 @@
           "max": 50.0,
           "step": 1.0,
           "unit": "\u00b0C"
+        }
+      ],
+      "blocks": [
+        {
+          "name": "M423/input",
+          "label": "RECEIVER",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M423/rack",
+          "label": "RACK ON",
+          "role": "switch",
+          "parameters": [
+            "racks/m423/on"
+          ]
+        },
+        {
+          "name": "M423/pre",
+          "label": "PRE GAIN AND DRIVE",
+          "role": "gain",
+          "parameters": [
+            "racks/m423/pre_gain_db",
+            "racks/m423/pre_drive"
+          ]
+        },
+        {
+          "name": "M423/ring",
+          "label": "DELAY RING",
+          "role": "delay",
+          "parameters": []
+        },
+        {
+          "name": "M423/keys",
+          "label": "SELECTED TAP KEYS",
+          "role": "control",
+          "parameters": [
+            "racks/m423/sel",
+            "racks/m423/ms",
+            "racks/m423/level_db"
+          ]
+        },
+        {
+          "name": "M423/dump",
+          "label": "DUMP AND REBUILD",
+          "role": "control",
+          "parameters": [
+            "racks/m423/dump",
+            "racks/m423/rebuild"
+          ]
+        },
+        {
+          "name": "M423/splice",
+          "label": "SPLICE SEARCH",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M423/distance",
+          "label": "DISTANCE SCREEN",
+          "role": "meter",
+          "parameters": [
+            "racks/m423/temp_c",
+            "racks/m423/samples",
+            "racks/m423/metres",
+            "racks/m423/feet"
+          ]
+        },
+        {
+          "name": "M423/tap1",
+          "label": "TAP 1 READ",
+          "role": "delay",
+          "parameters": [
+            "racks/m423/ms1",
+            "racks/m423/level1_db"
+          ]
+        },
+        {
+          "name": "M423/tap2",
+          "label": "TAP 2 READ",
+          "role": "delay",
+          "parameters": [
+            "racks/m423/ms2",
+            "racks/m423/level2_db"
+          ]
+        },
+        {
+          "name": "M423/tap3",
+          "label": "TAP 3 READ",
+          "role": "delay",
+          "parameters": [
+            "racks/m423/ms3",
+            "racks/m423/level3_db"
+          ]
+        },
+        {
+          "name": "M423/tap4",
+          "label": "TAP 4 READ",
+          "role": "delay",
+          "parameters": [
+            "racks/m423/ms4",
+            "racks/m423/level4_db"
+          ]
+        },
+        {
+          "name": "M423/sum",
+          "label": "TAP SUM",
+          "role": "mixer",
+          "parameters": []
+        },
+        {
+          "name": "M423/in",
+          "label": "IN",
+          "role": "switch",
+          "parameters": [
+            "racks/m423/insert"
+          ]
+        },
+        {
+          "name": "M423/post",
+          "label": "DRIVE OUT AND TRIM",
+          "role": "gain",
+          "parameters": [
+            "racks/m423/out_drive",
+            "racks/m423/out_db"
+          ]
+        },
+        {
+          "name": "M423/output",
+          "label": "DELAYED FLOW",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "M423G/input",
+          "label": "RECEIVER",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M423G/rack",
+          "label": "RACK ON",
+          "role": "switch",
+          "parameters": []
+        },
+        {
+          "name": "M423G/pre",
+          "label": "PRE GAIN AND DRIVE",
+          "role": "gain",
+          "parameters": []
+        },
+        {
+          "name": "M423G/ring",
+          "label": "DELAY RING",
+          "role": "delay",
+          "parameters": []
+        },
+        {
+          "name": "M423G/tap",
+          "label": "TAP 1 READ",
+          "role": "delay",
+          "parameters": []
+        },
+        {
+          "name": "M423G/in",
+          "label": "BYPASS",
+          "role": "switch",
+          "parameters": []
+        },
+        {
+          "name": "M423G/post",
+          "label": "DRIVE OUT AND TRIM",
+          "role": "gain",
+          "parameters": []
+        },
+        {
+          "name": "M423G/output",
+          "label": "DELAYED FLOW",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "M423M/master",
+          "label": "MASTER DELAY",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "M423M/follow",
+          "label": "FOLLOWED LATENCY",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M423M/named",
+          "label": "5 ALIGNMENT DELAYS",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "M423M/sync",
+          "label": "TAKE AV SYNC",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "M423M/common",
+          "label": "COMMON DELAY",
+          "role": "mixer",
+          "parameters": []
+        },
+        {
+          "name": "M423M/offsets",
+          "label": "8 CHANNEL OFFSETS",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "M423M/bypass",
+          "label": "8 BYPASS KEYS",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "M423K/input",
+          "label": "RECEIVER",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M423K/rack",
+          "label": "RACK ON",
+          "role": "switch",
+          "parameters": [
+            "racks/dly-1k/on"
+          ]
+        },
+        {
+          "name": "M423K/pre",
+          "label": "PRE GAIN AND DRIVE",
+          "role": "gain",
+          "parameters": [
+            "racks/dly-1k/pre_gain_db",
+            "racks/dly-1k/pre_drive"
+          ]
+        },
+        {
+          "name": "M423K/line",
+          "label": "DELAY LINE",
+          "role": "delay",
+          "parameters": [
+            "racks/dly-1k/ms"
+          ]
+        },
+        {
+          "name": "M423K/in",
+          "label": "IN",
+          "role": "switch",
+          "parameters": [
+            "racks/dly-1k/insert"
+          ]
+        },
+        {
+          "name": "M423K/post",
+          "label": "DRIVE OUT AND TRIM",
+          "role": "gain",
+          "parameters": [
+            "racks/dly-1k/out_drive",
+            "racks/dly-1k/out_db"
+          ]
+        },
+        {
+          "name": "M423K/output",
+          "label": "DELAYED FLOW",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "M423/input",
+          "destination": "M423/rack",
+          "control": false
+        },
+        {
+          "source": "M423/rack",
+          "destination": "M423/pre",
+          "control": false
+        },
+        {
+          "source": "M423/pre",
+          "destination": "M423/ring",
+          "control": false
+        },
+        {
+          "source": "M423/keys",
+          "destination": "M423/distance",
+          "control": true
+        },
+        {
+          "source": "M423/splice",
+          "destination": "M423/dump",
+          "control": true
+        },
+        {
+          "source": "M423/ring",
+          "destination": "M423/splice",
+          "control": true
+        },
+        {
+          "source": "M423/ring",
+          "destination": "M423/tap1",
+          "control": false
+        },
+        {
+          "source": "M423/tap1",
+          "destination": "M423/sum",
+          "control": false
+        },
+        {
+          "source": "M423/keys",
+          "destination": "M423/tap1",
+          "control": true
+        },
+        {
+          "source": "M423/dump",
+          "destination": "M423/tap1",
+          "control": true
+        },
+        {
+          "source": "M423/ring",
+          "destination": "M423/tap2",
+          "control": false
+        },
+        {
+          "source": "M423/tap2",
+          "destination": "M423/sum",
+          "control": false
+        },
+        {
+          "source": "M423/keys",
+          "destination": "M423/tap2",
+          "control": true
+        },
+        {
+          "source": "M423/dump",
+          "destination": "M423/tap2",
+          "control": true
+        },
+        {
+          "source": "M423/ring",
+          "destination": "M423/tap3",
+          "control": false
+        },
+        {
+          "source": "M423/tap3",
+          "destination": "M423/sum",
+          "control": false
+        },
+        {
+          "source": "M423/keys",
+          "destination": "M423/tap3",
+          "control": true
+        },
+        {
+          "source": "M423/dump",
+          "destination": "M423/tap3",
+          "control": true
+        },
+        {
+          "source": "M423/ring",
+          "destination": "M423/tap4",
+          "control": false
+        },
+        {
+          "source": "M423/tap4",
+          "destination": "M423/sum",
+          "control": false
+        },
+        {
+          "source": "M423/keys",
+          "destination": "M423/tap4",
+          "control": true
+        },
+        {
+          "source": "M423/dump",
+          "destination": "M423/tap4",
+          "control": true
+        },
+        {
+          "source": "M423/sum",
+          "destination": "M423/in",
+          "control": false
+        },
+        {
+          "source": "M423/in",
+          "destination": "M423/post",
+          "control": false
+        },
+        {
+          "source": "M423/post",
+          "destination": "M423/output",
+          "control": false
+        },
+        {
+          "source": "M423/pre",
+          "destination": "M423/in",
+          "control": false
+        },
+        {
+          "source": "M423/rack",
+          "destination": "M423/output",
+          "control": false
+        },
+        {
+          "source": "M423G/input",
+          "destination": "M423G/rack",
+          "control": false
+        },
+        {
+          "source": "M423G/rack",
+          "destination": "M423G/pre",
+          "control": false
+        },
+        {
+          "source": "M423G/pre",
+          "destination": "M423G/ring",
+          "control": false
+        },
+        {
+          "source": "M423G/ring",
+          "destination": "M423G/tap",
+          "control": false
+        },
+        {
+          "source": "M423G/tap",
+          "destination": "M423G/in",
+          "control": false
+        },
+        {
+          "source": "M423G/in",
+          "destination": "M423G/post",
+          "control": false
+        },
+        {
+          "source": "M423G/post",
+          "destination": "M423G/output",
+          "control": false
+        },
+        {
+          "source": "M423G/pre",
+          "destination": "M423G/in",
+          "control": false
+        },
+        {
+          "source": "M423G/rack",
+          "destination": "M423G/output",
+          "control": false
+        },
+        {
+          "source": "M423M/follow",
+          "destination": "M423M/named",
+          "control": true
+        },
+        {
+          "source": "M423M/named",
+          "destination": "M423M/common",
+          "control": true
+        },
+        {
+          "source": "M423M/master",
+          "destination": "M423M/common",
+          "control": true
+        },
+        {
+          "source": "M423M/sync",
+          "destination": "M423M/master",
+          "control": true
+        },
+        {
+          "source": "M423M/common",
+          "destination": "M423M/offsets",
+          "control": true
+        },
+        {
+          "source": "M423M/offsets",
+          "destination": "M423G/tap",
+          "control": true
+        },
+        {
+          "source": "M423M/bypass",
+          "destination": "M423G/in",
+          "control": true
+        },
+        {
+          "source": "M423K/input",
+          "destination": "M423K/rack",
+          "control": false
+        },
+        {
+          "source": "M423K/rack",
+          "destination": "M423K/pre",
+          "control": false
+        },
+        {
+          "source": "M423K/pre",
+          "destination": "M423K/line",
+          "control": false
+        },
+        {
+          "source": "M423K/line",
+          "destination": "M423K/in",
+          "control": false
+        },
+        {
+          "source": "M423K/in",
+          "destination": "M423K/post",
+          "control": false
+        },
+        {
+          "source": "M423K/post",
+          "destination": "M423K/output",
+          "control": false
+        },
+        {
+          "source": "M423K/pre",
+          "destination": "M423K/in",
+          "control": false
+        },
+        {
+          "source": "M423K/rack",
+          "destination": "M423K/output",
+          "control": false
         }
       ]
     }
