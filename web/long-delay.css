@@ -7,3 +7,9 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 1px rgba(0, 0, 0, 0.6); }
 .ldl-step:active { transform: translateY(1px); }
 .ldl-dist { font: 700 calc(var(--u, 4px) * 3) / 1.2 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e8ecf2); text-align: center; white-space: nowrap; }
+/* the depth meter and the picture controls (XTM (Ward-Beck XTM console) issue 282) */
+.ldl-depth { position: relative; height: calc(var(--u, 4px) * 5); background: #101214; border-radius: 2px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8); }
+.ldl-depth i { position: absolute; inset: 0 auto 0 0; width: 0; background: #c98a1a; }
+.ldl-depth span { position: relative; display: block; font: 700 calc(var(--u, 4px) * 3) / calc(var(--u, 4px) * 5) 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #f2f4f8; text-align: center; white-space: nowrap; }
+.ldl-video { width: 100%; font-size: 0.6em; background: var(--wbs-key-bg, #1d1f22); color: var(--wbs-ink, #e8ecf2); border: 1px solid #555; border-radius: 2px; }
+.ldl-picture-state { font: 700 calc(var(--u, 4px) * 2.4) / 1.15 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e8ecf2); text-align: center; }

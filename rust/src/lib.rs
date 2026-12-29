@@ -25,7 +25,15 @@
 //! `SHORTEST_SPLICE_SECONDS` … `LONGEST_SPLICE_SECONDS`, to the place that correlates best with what is playing (a whole
 //! number of pitch periods of a voice), and crossfades there over `SPLICE_FADE_SECONDS`.
 //!
-//! Settings: `insert`, `sel` (the selected tap, the one the TIME / LEVEL keys work on, 1 … 4), `ms` and `level_db` (the
+//! COVER (`cover`, off by default): while a DUMP rebuilds, the output is the KEY input (the cover sound), silence when
+//! there is none; the programme goes on into the ring, so the rebuild runs on underneath. The end of the rebuild fades
+//! back over `SPLICE_FADE_SECONDS`.
+//!
+//! The one source of truth for an outside picture delay (XTM.WBSps.ca#282): the meters `programme_seconds` (the delay
+//! the sound has now; null before the first block), `held_seconds` (the sound the ring holds), `dumps` (DUMP presses so
+//! far), `covering` (a DUMP is rebuilding) and `blocks` (blocks processed: the sound runs while it moves).
+//!
+//! Settings: `insert`, `cover`, `sel` (the selected tap, the one the TIME / LEVEL keys work on, 1 … 4), `ms` and `level_db` (the
 //! selected tap's), `ms1` … `ms4`, `level1_db` … `level4_db` (every tap's, for a save), `temp_c` (−20 … 50), `dump` (an
 //! action), read only: `samples`, `metres`, `feet` (the selected tap's), `rebuild` (true while rebuilding).
 
@@ -118,6 +126,14 @@ pub struct LongDelay {
     dump: bool,
     /// The write count at the last DUMP: no sample from before it is read again.
     dumped_at: usize,
+    /// COVER: the KEY input goes out while a DUMP rebuilds.
+    cover: bool,
+    /// How much of the output is the cover now, 0 … 1.
+    cover_share: f64,
+    /// DUMP presses so far.
+    dumps: u64,
+    /// Blocks processed so far.
+    blocks: u64,
 }
 
 impl Default for LongDelay {
@@ -145,7 +161,8 @@ impl LongDelay {
         let off = Tap { milliseconds: 0.0, level_decibels: OFF_DECIBELS, now: 0.0, owed: 0.0, previous: 0.0, fade_left: 0, refilling: false };
         LongDelay {
             insert: true, taps: [Tap { milliseconds: 100.0, level_decibels: 0.0, now: -1.0, ..off }, off, off, off], selected: 1,
-            temperature_celsius: 20.0, rate: 0, rings: Vec::new(), mask: 0, written: 0, history_start: 0, dump: false, dumped_at: 0,
+            temperature_celsius: 20.0, rate: 0, rings: Vec::new(), mask: 0, written: 0, history_start: 0, dump: false, dumped_at: 0, cover: false,
+            cover_share: 0.0, dumps: 0, blocks: 0,
         }
     }
 
@@ -160,6 +177,25 @@ impl LongDelay {
     /// Gives true while a tap is below its time (after a DUMP). Why: the REBUILD lamp.
     pub fn rebuilding(&self) -> bool {
         self.rate > 0 && (0..TAPS).any(|tap| self.on(tap) && self.taps[tap].now >= 0.0 && self.taps[tap].now < self.target(tap) - 1e-9)
+    }
+
+    /// Gives true while a DUMP is rebuilding (a longer TIME waiting for sound is not one). Why: the cover.
+    pub fn covering(&self) -> bool {
+        self.dump || (self.insert && (0..TAPS).any(|tap| self.on(tap) && self.taps[tap].refilling))
+    }
+
+    /// Gives the delay the programme has now, seconds: that of the shortest tap that sounds (what DUMP removes), 0 when
+    /// OUT or with a DUMP waiting; None before the first block. Why: an outside picture delay follows it.
+    pub fn programme_seconds(&self) -> Option<f64> {
+        if self.rate == 0 {
+            return None;
+        }
+        if !self.insert || self.dump {
+            return Some(0.0);
+        }
+        let shortest = (0..TAPS).filter(|&tap| self.on(tap)).map(|tap| self.taps[tap].now).fold(f64::INFINITY, f64::min);
+        let shortest = if shortest.is_finite() { shortest } else { self.taps[0].now };
+        Some(shortest.max(0.0) / self.rate as f64)
     }
 
     /// Makes the rings long enough for the longest tap. Why: a minute of 64 channels is 737 megabytes: only what is used.
@@ -285,6 +321,7 @@ impl LongDelay {
         if sample_rate == 0 || channels.is_empty() {
             return;
         }
+        self.blocks += 1;
         if sample_rate != self.rate {
             self.rate = sample_rate;
             self.rings.clear();
@@ -368,12 +405,41 @@ impl LongDelay {
         self.written += frames;
     }
 
+    /// Runs one block with the KEY input beside it: as `process`, and with COVER the KEY goes out while a DUMP rebuilds.
+    pub fn process_keyed(&mut self, sample_rate: u32, channels: &mut [&mut [f32]], key: &[&[f32]]) {
+        let was_covering = self.covering();
+        self.process(sample_rate, channels);
+        let covered = self.cover && self.insert && (was_covering || self.covering());
+        if !covered && self.cover_share == 0.0 {
+            return;
+        }
+        // in at once (what is said now must not be heard), out over one fade (no click)
+        let step = 1.0 / self.samples_in(SPLICE_FADE_SECONDS).max(1) as f64;
+        let start = if covered { 1.0 } else { self.cover_share };
+        let share_at = |frame: usize| if covered { 1.0 } else { (start - step * (frame + 1) as f64).max(0.0) };
+        for (channel_index, channel) in channels.iter_mut().enumerate() {
+            let cover = if key.is_empty() { None } else { Some(key[channel_index % key.len()]) };
+            for (frame, sample) in channel.iter_mut().enumerate() {
+                let share = share_at(frame);
+                let covering_sample = cover.and_then(|cover| cover.get(frame)).copied().unwrap_or(0.0) as f64;
+                *sample = (share * covering_sample + (1.0 - share) * *sample as f64) as f32;
+            }
+        }
+        let frames = channels.first().map_or(0, |channel| channel.len());
+        self.cover_share = if frames == 0 { start } else { share_at(frames - 1) };
+    }
+
+    /// Gives whether the KEY input is used. Why: the Tap offers the KEY picker only then.
+    pub fn keyed(&self) -> bool {
+        self.cover
+    }
+
     /// Gives the settings. Why: the Tap's API (Application Programming Interface), racks.json and the face.
     pub fn settings(&self) -> Value {
         let tap = self.taps[self.selected - 1];
         let metres = tap.milliseconds / 1000.0 * sound_speed(self.temperature_celsius);
         let mut settings = json!({
-            "insert": self.insert, "sel": self.selected, "ms": tap.milliseconds, "level_db": tap.level_decibels, "temp_c": self.temperature_celsius, "dump": false,
+            "insert": self.insert, "cover": self.cover, "sel": self.selected, "ms": tap.milliseconds, "level_db": tap.level_decibels, "temp_c": self.temperature_celsius, "dump": false,
             // before the first block (no rate yet) the samples are read at 48 kilohertz
             "samples": (tap.milliseconds * if self.rate > 0 { self.rate } else { 48_000 } as f64 / 1000.0 * 100.0).round() / 100.0,
             "metres": (metres * 100.0).round() / 100.0, "feet": (metres * FEET_PER_METRE * 10.0).round() / 10.0, "rebuild": self.rebuilding(),
@@ -390,6 +456,7 @@ impl LongDelay {
     pub fn set(&mut self, changes: &Map<String, Value>) -> Result<(), String> {
         let mut taps = self.taps;
         let (mut insert, mut selected, mut temperature, mut dump) = (self.insert, self.selected, self.temperature_celsius, false);
+        let mut cover = self.cover;
         if let Some(value) = changes.get("sel") { selected = number("sel", value, 1.0, TAPS as f64)?.round() as usize; }
         for tap in 0..TAPS {
             if let Some(value) = changes.get(&format!("ms{}", tap + 1)) { taps[tap].milliseconds = number("ms", value, 0.0, LONGEST_MILLISECONDS)?; }
@@ -398,6 +465,7 @@ impl LongDelay {
         for (name, value) in changes {
             match name.as_str() {
                 "insert" => insert = flag(name, value)?,
+                "cover" => cover = flag(name, value)?,
                 "ms" => taps[selected - 1].milliseconds = number(name, value, 0.0, LONGEST_MILLISECONDS)?,
                 "level_db" => taps[selected - 1].level_decibels = number(name, value, OFF_DECIBELS, HIGHEST_DECIBELS)?,
                 "temp_c" => temperature = number(name, value, -20.0, 50.0)?,
@@ -409,15 +477,22 @@ impl LongDelay {
         }
         self.taps = taps;
         self.insert = insert;
+        self.cover = cover;
         self.selected = selected;
         self.temperature_celsius = temperature;
-        if dump { self.dump = true; }
+        if dump {
+            self.dump = true;
+            self.dumps += 1;
+        }
         Ok(())
     }
 
     /// Gives the meters. Why: IN and REBUILD lamps, each tap's delay now in samples.
     pub fn meters(&self) -> Value {
+        let held = if self.rate > 0 && !self.rings.is_empty() { Some((self.mask + 1) as f64 / self.rate as f64) } else { None };
         json!({"lamp": self.insert, "rebuild": self.rebuilding() || self.dump,
+               "programme_seconds": self.programme_seconds(), "held_seconds": held, "dumps": self.dumps,
+               "covering": self.covering(), "blocks": self.blocks,
                "now": (0..TAPS).map(|tap| (self.taps[tap].now.max(0.0) * 100.0).round() / 100.0).collect::<Vec<_>>()})
     }
 }
@@ -651,6 +726,62 @@ mod tests {
             let wanted = (std::f64::consts::TAU * 997.0 * (last as f64 - after * RATE as f64 / 1000.0) / RATE as f64).sin();
             assert!((output[last] as f64 - wanted).abs() < 0.01, "{before} to {after}: {} for {wanted}", output[last]);
         }
+    }
+
+    #[test]
+    fn a_longer_time_outside_a_rebuild_jumps() {
+        // 2 seconds, then 4: as soon as the sound is there the delay is 4 seconds, not 2 percent a second longer
+        let mut delay = LongDelay::new();
+        set(&mut delay, json!({"ms": 2000.0}));
+        run(&mut delay, &vec![0.0; 6 * RATE as usize], 4096);
+        set(&mut delay, json!({"ms": 4000.0}));
+        run(&mut delay, &vec![0.0; 4 * RATE as usize], 4096);
+        assert_eq!(delay.meters()["now"][0], json!(4.0 * RATE as f64));
+        assert!(!delay.rebuilding() && !delay.covering());
+    }
+
+    #[test]
+    fn the_programme_delay_dumps_at_once_and_grows_back() {
+        let mut delay = LongDelay::new();
+        set(&mut delay, json!({"ms": 2000.0}));
+        assert_eq!(delay.meters()["programme_seconds"], Value::Null);
+        run(&mut delay, &vec![0.0; 3 * RATE as usize], 4096);
+        assert_eq!(delay.meters()["programme_seconds"], json!(2.0));
+        set(&mut delay, json!({"dump": true}));
+        // before the next block: the press is already told
+        assert_eq!((delay.meters()["programme_seconds"].clone(), delay.meters()["dumps"].clone(), delay.meters()["covering"].clone()), (json!(0.0), json!(1), json!(true)));
+        run(&mut delay, &vec![0.0; 25 * RATE as usize], 4096);
+        let seconds = delay.meters()["programme_seconds"].as_f64().unwrap();
+        assert!((seconds - 0.5).abs() < 0.025, "after 25 s: {seconds}");
+        assert_eq!(delay.meters()["covering"], json!(true));
+        set(&mut delay, json!({"insert": false}));
+        assert_eq!(delay.meters()["programme_seconds"], json!(0.0));
+    }
+
+    #[test]
+    fn cover_sends_the_key_only_while_a_dump_rebuilds() {
+        let mut delay = LongDelay::new();
+        set(&mut delay, json!({"ms": 100.0, "cover": true}));
+        assert!(delay.keyed());
+        let block = |delay: &mut LongDelay, frames: usize, key: bool| {
+            let mut programme = vec![0.25f32; frames];
+            let cover = vec![-0.5f32; frames];
+            let keys: Vec<&[f32]> = if key { vec![&cover] } else { Vec::new() };
+            delay.process_keyed(RATE, &mut [&mut programme], &keys);
+            programme
+        };
+        assert_eq!(block(&mut delay, 9600, true)[9599], 0.25);
+        set(&mut delay, json!({"dump": true}));
+        assert!(block(&mut delay, 4800, true).iter().all(|&sample| sample == -0.5), "the cover from the first sample");
+        assert!(block(&mut delay, 4800, false).iter().all(|&sample| sample == 0.0), "no KEY: silence");
+        // 100 milliseconds at 2 percent: back after 5 seconds
+        block(&mut delay, 6 * RATE as usize, true);
+        let back = block(&mut delay, 4800, true);
+        assert!(!delay.covering() && back[4799] == 0.25, "{}", back[4799]);
+        assert!(largest_step(&back) < 0.01);
+        set(&mut delay, json!({"cover": false, "dump": true}));
+        assert!(!delay.keyed());
+        assert_eq!(block(&mut delay, 4800, true)[4799], 0.25);
     }
 
     #[test]
