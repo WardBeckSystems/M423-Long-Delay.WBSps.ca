@@ -26,6 +26,13 @@ Known answers (48 kHz):
 - **distance_at_a_temperature** (100 ms: 34.3 m at 20 °C, 33.11 m at 0 °C), **settings_round_trip_and_bad_values_change_nothing**,
   **out_is_straight_through**.
 
+- **a_longer_time_outside_a_rebuild_jumps**, **the_programme_delay_dumps_at_once_and_grows_back** (what a picture delay
+  follows), **cover_sends_the_key_only_while_a_dump_rebuilds**.
+
+The face's words: `node --experimental-strip-types test/picture-delay.test.mjs`. Picture and sound together, through real
+GStreamer and MXL (Media eXchange Layer) flows in a private folder, is an ignored test of the Audio Tap:
+`apps/racks/src/video_tests.rs` (`picture_and_sound_together`).
+
 The insert wrapper and its golden file: `cargo test -p wbs-inserts` in Ward-Beck-Plugin-Core.
 
 Face, from the XTM ([XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca), where this repo is a submodule):

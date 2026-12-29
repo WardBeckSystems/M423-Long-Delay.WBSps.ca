@@ -188,8 +188,12 @@ delayed sound is the flow `<source>.Delayed`: pick it in the router.
 | TIME | 0.1 ms … 60 s, log |
 | LEVEL | the tap's level, OFF … +6 dB (tap 1 0 dB, the others OFF to start) |
 | TEMP | −20 … 50 °C: the speed of sound, 343 m/s at 20 °C (the venues') |
-| DUMP | drops the delay at once (the shortest tap to 0); REBUILD lights while it grows back |
+| DUMP (the large key) | drops the delay at once (the shortest tap to 0), sound and picture; REBUILD lights while it grows back |
+| DEPTH | how much of the delay is there now, of the delay set (the shortest tap) |
 | IN | in / out (out: straight through; the ring keeps filling) |
+| COVER | lit: while DUMP rebuilds, the KEY flow goes out in place of the sound; silence with no KEY flow |
+| PICTURE, COVER (lists) | the video flow delayed with the sound, and what covers it while DUMP rebuilds: nothing (the delayed programme), black, or a video flow of the same size |
+| PICTURE ALARM | picture and sound delays more than one frame apart, or no picture; the line beside it says which |
 
 **Fractional.** Every tap is read by a 3rd-order Lagrange interpolator over four samples: exact on whole samples, a
 0.5-sample delay is the analytic one (weights 5/16, 15/16, −5/16, 1/16; phase delay 0.5 sample at 1 kHz).
@@ -198,13 +202,23 @@ delayed sound is the flow `<source>.Delayed`: pick it in the router.
 rebuilds by 0.02 s each second (a 10 s programme delay is back in about 8 min), the REBUILD lamp lit till then. **The
 pitch is kept:** the read runs at the rate of the write, and the delay grows in splices of 5 … 20 ms, each placed where
 the sound matches itself (a whole pitch period of a voice) and crossfaded over 10 ms. The tests hold a tone to within
-0.1 % of its pitch during a rebuild. All channels splice together. Picture is not delayed or dumped by this module. 
+0.1 % of its pitch during a rebuild. All channels splice together.
+
 **A change of TIME** is click free and keeps the pitch: the read crossfades over 10 ms from the old delay to the new
 one. A longer TIME plays on at the old delay until the ring holds enough sound for the new one (REBUILD lit), then
 crossfades, so there is no silence and no hard edge: the longer delay is there after the difference of the two times.
 
 The ring is in memory and only as long as the longest tap (11 MB a channel for a minute at 48 kHz); the CLD keeps the
 hours on disk. Output flow `<source>.Delayed`.
+
+**Picture** (XTM.WBSps.ca#282). The Audio Tap delays one video flow (v210, progressive, on the same computer) with the
+module, in a process of its own (`utils/video-delay` of the Audio Tap). This module's DSP is the one source of truth: the
+picture follows the sound's delay, grows with it, and is dumped with it (no picture from before the DUMP goes out
+again). Output flow `<source label> DELAYED`. The pictures are held in memory, not compressed: 4096 MB at most
+(`WBS_VIDEO_DELAY_MEGABYTES`), about 30 s of 1920 × 1080 at 25 frames a second; a longer delay raises the alarm and the
+picture is black. A picture that is not held, and a picture whose sound has stopped, is black.
+`POST /api/racks {"id": "M423", "video": {"source": "<flow id>", "cover": "" | "black" | "<flow id>"}}`;
+`GET /api/racks/video` lists the flows; `racks.M423.meters.video` says both delays and the alarm.
 
 ## Ins and outs
 
@@ -278,6 +292,7 @@ fields that you change.
 | `level1_db` … `level4_db` | level of each tap |
 | `temp_c` | air temperature, −20 … 50 |
 | `dump` | `true`: DUMP |
+| `cover` | `true`: while DUMP rebuilds, the KEY flow goes out in place of the sound (`POST {"id": "M423", "key": "<flow id>"}`) |
 
 The settings `samples`, `metres`, `feet` and `rebuild` are read only. A bad value changes none of the settings.
 
@@ -434,6 +449,7 @@ node tools/module-test.mjs Long-Delay.WBSps.ca
 | [rust/examples/use_it.rs](rust/examples/use_it.rs) | a small program that uses the DSP |
 | [module.json](module.json) | the card of the module: its board, its guide and the checks read it |
 | [web/M423.ts](web/M423.ts) | the face, as data for the XTM's `src/modules/insert-rack.ts` |
+| [web/picture-delay.ts](web/picture-delay.ts) | the depth meter and the picture's words (test: [test/picture-delay.test.mjs](test/picture-delay.test.mjs)) |
 | [web/index.ts](web/index.ts) | the bucket of ten (`LONG_DELAY_FACES`, `LongDelayView`) |
 | [web/long-delay.css](web/long-delay.css) | the tap picker, fine keys, distance line |
 

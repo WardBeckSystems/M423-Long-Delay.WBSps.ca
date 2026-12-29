@@ -11,8 +11,12 @@
  *   TIME                     0.1 milliseconds … 60 seconds (logarithmic)
  *   LEVEL                    the tap's level, OFF … +6 decibels
  *   `TEMP`                   the temperature, −20 … 50 °C
- *   DUMP                     drops the delay now and rebuilds it 2 percent slow (REBUILD lit till it is back)
- *   IN                       at the foot
+ *   DUMP (the large key)     drops the delay now, picture and sound, and rebuilds it (REBUILD lit till it is back)
+ *   DEPTH                    how much of the delay is there now, of the delay set
+ *   IN                       beside DUMP
+ *   COVER                    lit: while DUMP rebuilds, the KEY flow goes out in place of the sound (silence with none)
+ *   PICTURE                  the video flow the Audio Tap delays with the sound, and what covers it while DUMP rebuilds
+ *                            (PICTURE ALARM lit: picture and sound delays more than a frame apart, or no picture)
  *
  * Why a separate file: each module face has its own file. Used by: index.ts.
  */
@@ -20,6 +24,9 @@
 import type { InsertFace, Panel, Setting } from '../../src/modules/insert-rack';
 import { keyName } from '../../src/modules/insert-kit';
 import { dotName } from '../../src/views/xtm/lib/dot-name';
+import { racks } from '../../src/audio/engine/racks';
+import { tapBase } from '../../src/core/tap-base';
+import { pictureStatus, depthOf, videoOptions, type PictureState, type VideoFlow } from './picture-delay';
 
 /** The width of the panel, its centre and its two columns, millimetres. Why: one module wide, as the M423K. */
 const PANEL_WIDTH = 55.49, CENTRE = PANEL_WIDTH / 2, LEFT_COLUMN = 15, RIGHT_COLUMN = 40.5;
@@ -28,32 +35,84 @@ const PANEL_WIDTH = 55.49, CENTRE = PANEL_WIDTH / 2, LEFT_COLUMN = 15, RIGHT_COL
 const PANEL: Panel = {
   w: PANEL_WIDTH, top: 196, bottom: 20,
   items: [
-    { kind: 'html', key: 'tap', at: [CENTRE, 187], w: 52 },
-    { kind: 'html', key: 'ms', at: [CENTRE, 176], w: 52 },
-    { kind: 'html', key: 'smp', at: [CENTRE, 166], w: 52 },
-    { kind: 'html', key: 'dist', at: [CENTRE, 158], w: 52 },
-    { kind: 'html', key: 'fine', at: [CENTRE, 150], w: 52 },
-    { kind: 'knob', key: 'ms', label: 'TIME', at: [CENTRE, 126], d: 16, barrel: true, min: 0.1, max: 60000, step: 0.01, log: true, unit: 'ms', ticks: 7,
+    { kind: 'html', key: 'tap', at: [CENTRE, 188], w: 52 },
+    { kind: 'html', key: 'ms', at: [CENTRE, 179], w: 52 },
+    { kind: 'html', key: 'smp', at: [CENTRE, 171], w: 52 },
+    { kind: 'html', key: 'dist', at: [CENTRE, 164], w: 52 },
+    { kind: 'html', key: 'fine', at: [CENTRE, 157], w: 52 },
+    { kind: 'knob', key: 'ms', label: 'TIME', at: [CENTRE, 137], d: 15, barrel: true, min: 0.1, max: 60000, step: 0.01, log: true, unit: 'ms', ticks: 7,
       scale: [[0.1, '.1'], [10, '10'], [1000, '1s'], [60000, '60s']] },
-    { kind: 'text', at: [CENTRE, 109], s: 'TIME' },
-    { kind: 'knob', flute: true, key: 'level_db', label: 'LEVEL', at: [LEFT_COLUMN, 94], d: 11, min: -60, max: 6, step: 0.5, unit: 'dB', ticks: 5,
+    { kind: 'text', at: [CENTRE, 122], s: 'TIME' },
+    { kind: 'knob', flute: true, key: 'level_db', label: 'LEVEL', at: [LEFT_COLUMN, 111], d: 10, min: -60, max: 6, step: 0.5, unit: 'dB', ticks: 5,
       fmt: (decibels) => (decibels <= -60 ? 'OFF' : `${decibels > 0 ? '+' : ''}${decibels.toFixed(1)}`), scale: [[-60, 'OFF'], [-20, '-20'], [0, '0'], [6, '+6']] },
-    { kind: 'text', at: [LEFT_COLUMN, 83], s: 'LEVEL dB' },
-    { kind: 'knob', flute: true, key: 'temp_c', label: 'TEMP', at: [RIGHT_COLUMN, 94], d: 11, min: -20, max: 50, step: 1, unit: '°C', ticks: 8,
+    { kind: 'text', at: [LEFT_COLUMN, 101], s: 'LEVEL dB' },
+    { kind: 'knob', flute: true, key: 'temp_c', label: 'TEMP', at: [RIGHT_COLUMN, 111], d: 10, min: -20, max: 50, step: 1, unit: '°C', ticks: 8,
       scale: [[-20, '-20'], [0, '0'], [20, '20'], [50, '50']] },
-    { kind: 'text', at: [RIGHT_COLUMN, 83], s: 'TEMP °C' },
-    { kind: 'led', label: 'REBUILD (the delay is growing back after a DUMP)', at: [LEFT_COLUMN, 72], colour: 'amber', meter: 'rebuild' },
-    { kind: 'wire', from: [LEFT_COLUMN, 72], to: [LEFT_COLUMN, 63] },
-    { kind: 'push', key: 'dump', label: 'DUMP (drop the delay now, rebuild it 2 % slow)', at: [LEFT_COLUMN, 63], d: 9, colour: 'yellow' },
-    { kind: 'text', at: [LEFT_COLUMN, 55.5], s: 'DUMP', size: 2.2 },
-    { kind: 'text', at: [LEFT_COLUMN + 12, 71], s: 'REBUILD', size: 2 },
-    { kind: 'led', label: 'IN', at: [CENTRE, 45], colour: 'red', meter: 'lamp' },
-    { kind: 'wire', from: [CENTRE, 45], to: [CENTRE, 34] },
-    { kind: 'push', key: 'insert', label: 'IN (lit: delayed)', at: [CENTRE, 34], d: 9, colour: 'red' },
+    { kind: 'text', at: [RIGHT_COLUMN, 101], s: 'TEMP °C' },
+    { kind: 'html', key: 'depth', at: [CENTRE, 93], w: 50 },
+    { kind: 'led', label: 'REBUILD (the delay is growing back after a DUMP)', at: [LEFT_COLUMN, 84], colour: 'amber', meter: 'rebuild' },
+    { kind: 'text', at: [LEFT_COLUMN + 11, 84], s: 'REBUILD', size: 2 },
+    { kind: 'push', key: 'dump', label: 'DUMP (drop the delay now, picture and sound, and rebuild it)', at: [LEFT_COLUMN, 70], d: 18, colour: 'yellow' },
+    { kind: 'text', at: [LEFT_COLUMN, 58], s: 'DUMP', size: 3 },
+    { kind: 'led', label: 'IN', at: [RIGHT_COLUMN, 82], colour: 'red', meter: 'lamp' },
+    { kind: 'push', key: 'insert', label: 'IN (lit: delayed)', at: [RIGHT_COLUMN, 74], d: 8, colour: 'red' },
     // its short name letter over letter beside the key (user, 2026-12-13: every on key named as the M466's `EQ` / `INS`)
-    keyName('DLY', [CENTRE, 34]),
+    keyName('DLY', [RIGHT_COLUMN, 74]),
+    { kind: 'push', key: 'cover', label: 'COVER (lit: while DUMP rebuilds, the KEY flow goes out in place of the sound)', at: [RIGHT_COLUMN, 63], d: 7, colour: 'white' },
+    { kind: 'text', at: [RIGHT_COLUMN, 55.5], s: 'COVER', size: 2 },
+    { kind: 'html', key: 'picture', at: [CENTRE, 46], w: 52 },
+    { kind: 'html', key: 'cover_picture', at: [CENTRE, 37.5], w: 52 },
+    { kind: 'led', label: 'PICTURE ALARM (picture and sound more than a frame apart, or no picture)', at: [8, 28], colour: 'red', meter: 'video_alarm' },
+    { kind: 'html', key: 'picture_state', at: [CENTRE + 4, 28], w: 42 },
   ],
 };
+
+/** The video flows the Tap lists, and when they were asked for. */
+let videoFlows: VideoFlow[] = [], askedAt = 0;
+
+/** Asks the Tap for its video flows, at most each 5 s. Why: a new source shows without a reload. */
+function askVideoFlows(): void {
+  if (!racks.online || Date.now() - askedAt < 5000) return;
+  askedAt = Date.now();
+  void fetch(`${tapBase()}/api/racks/video`, { cache: 'no-store' })
+    .then(async (response) => { if (response.ok) videoFlows = (await response.json()).sources ?? []; })
+    .catch(() => {});
+}
+
+/** Sends the picture's source or cover to the Tap (POST /api/racks {id, video}). */
+function sendVideo(id: string, video: Partial<Record<'source' | 'cover', string>>): void {
+  void fetch(`${tapBase()}/api/racks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, video }) }).catch(() => {});
+}
+
+/** Sets `element`'s text when it changed. */
+const say = (element: Element | null, text: string): void => { if (element && element.textContent !== text) element.textContent = text; };
+
+/** Draws the depth meter, the picture's two lists and its state from what the Tap says (InsertFace.draw). */
+function draw(moduleElement: HTMLElement): void {
+  const id = moduleElement.dataset.irFace!;
+  const rackModule = racks.modules[id] as (typeof racks.modules)[string] & { video?: PictureState } | undefined;
+  const meters = (rackModule?.meters ?? {}) as Record<string, unknown>;
+  const depth = depthOf(rackModule?.source ? meters.programme_seconds : null, racks.settingsOf(id));
+  const bar = moduleElement.querySelector<HTMLElement>('.ldl-depth i');
+  if (bar) bar.style.width = `${(depth.share * 100).toFixed(1)}%`;
+  say(moduleElement.querySelector('.ldl-depth span'), depth.text);
+  askVideoFlows();
+  const chosen: PictureState = rackModule?.video ?? { source: '', cover: '' };
+  moduleElement.querySelectorAll<HTMLSelectElement>('select[data-ldl-video]').forEach((select) => {
+    const name = select.dataset.ldlVideo as 'source' | 'cover';
+    if (!select.dataset.ldlHeard) { select.dataset.ldlHeard = '1'; select.addEventListener('change', () => sendVideo(id, { [name]: select.value })); }
+    const options = videoOptions(name, videoFlows, chosen[name]);
+    const listed = JSON.stringify(options);
+    // an open list is left alone
+    if (select.dataset.ldlListed !== listed && document.activeElement !== select) {
+      select.dataset.ldlListed = listed;
+      select.replaceChildren(...options.map(([value, label]) => new Option(label, value, false, value === chosen[name])));
+    }
+    if (document.activeElement !== select) select.value = chosen[name];
+    select.disabled = !racks.online;
+  });
+  say(moduleElement.querySelector('.ldl-picture-state'), pictureStatus(meters.video, chosen.source));
+}
 
 /** Gives a short number for the distance line (1.2k, 343, 34.3, 3.43). */
 const short = (distance: number) => (distance >= 1000 ? `${(distance / 1000).toFixed(2)}k` : distance >= 100 ? distance.toFixed(1) : distance.toFixed(2));
@@ -64,7 +123,7 @@ const step = (id: string, key: string, by: number, text: string, lowest: number,
 /** Makes an M423 face with id `id`. Why: index.ts puts ten in the rack. */
 export function m423(id: string): InsertFace {
   return {
-    id, label: 'LONG DELAY', groups: [], panel: PANEL,
+    id, label: 'LONG DELAY', groups: [], panel: PANEL, draw, keyDoes: 'the cover sound while DUMP rebuilds',
     html: (settings: Record<string, Setting>) => {
       const milliseconds = +(settings.ms ?? 100), selected = Math.round(+(settings.sel ?? 1));
       const off = +(settings.level_db ?? 0) <= -60;
@@ -73,6 +132,10 @@ export function m423(id: string): InsertFace {
         ms: dotName(`${milliseconds.toFixed(2)} ms`, 11, 'ldl-dm'),
         smp: dotName(`${(+(settings.samples ?? 0)).toFixed(1)} SMP`, 11, 'ldl-dm'),
         dist: `<div class="ldl-dist" title="how far sound travels in ${milliseconds} ms at ${settings.temp_c ?? 20} °C">${short(+(settings.metres ?? 0))} m · ${short(+(settings.feet ?? 0))} ft</div>`,
+        depth: '<div class="ldl-depth" title="DEPTH: the delay there is now, of the delay set"><i></i><span></span></div>',
+        picture: `<select class="ldl-video" data-ldl-video="source" data-ir-mod="${id}" aria-label="PICTURE: the video flow delayed with the sound" title="PICTURE: the video flow delayed with the sound"><option value="">PICTURE: none</option></select>`,
+        cover_picture: `<select class="ldl-video" data-ldl-video="cover" data-ir-mod="${id}" aria-label="COVER PICTURE while DUMP rebuilds" title="COVER PICTURE while DUMP rebuilds"><option value="">COVER: none</option></select>`,
+        picture_state: '<div class="ldl-picture-state" aria-live="polite"></div>',
         fine: `<div class="ldl-fine">${step(id, 'ms', -1, '−1', 0, 60000, '1 ms shorter')}${step(id, 'ms', 1, '+1', 0, 60000, '1 ms longer')}${step(id, 'ms', -0.01, '−.01', 0, 60000, '0.01 ms shorter (half a sample)')}${step(id, 'ms', 0.01, '+.01', 0, 60000, '0.01 ms longer (half a sample)')}</div>`,
       };
     },
