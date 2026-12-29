@@ -51,3 +51,5 @@ Blocks and connections: [BLOCKS.md](../BLOCKS.md).
 | `racks/m423/samples` | number |
 | `racks/m423/sel` | number |
 | `racks/m423/temp_c` | number |
+
+A further copy of a rack module is `racks/<module>-<number>/...`, with the same parameters.
