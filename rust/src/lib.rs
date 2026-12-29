@@ -10,7 +10,7 @@
 //! bytes = 11 megabytes a channel).
 //!
 //! Distance: the time as metres and feet at the temperature (`TEMP`, °C): speed = 343 · √((273.15 + temperature) / 293.15) metres a
-//! second, the venues' 343 metres a second (`PLACE.STAGE.WBSps.ca/rust/venues/src/pan.rs` `SOUND_MS`) at 20 °C.
+//! second, the venues' 343 metres a second (`SUB MODULE - PLACE.STAGE.WBSps.ca/rust/venues/src/pan.rs` `SOUND_MS`) at 20 °C.
 //!
 //! DUMP (an action): every tap's delay drops by the shortest tap's at once, within the block (the shortest goes to 0:
 //! what was held back is gone, the caller's words never aired: no tap reads a sample from before the DUMP again); then
