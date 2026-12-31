@@ -138,6 +138,8 @@ pub struct LongDelay {
     channel_count: usize,
     /// Why there are no rings ("": there are).
     problem: String,
+    /// The ring length and the channels that were refused last. Why: a block with the same ones asks for no memory again.
+    refused: Option<(usize, usize)>,
 }
 
 impl Default for LongDelay {
@@ -179,7 +181,7 @@ impl LongDelay {
         LongDelay {
             insert: true, taps: [Tap { milliseconds: 100.0, level_decibels: 0.0, now: -1.0, ..off }, off, off, off], selected: 1,
             temperature_celsius: 20.0, rate: 0, rings: Vec::new(), mask: 0, written: 0, history_start: 0, dump: false, dumped_at: 0, cover: false,
-            cover_share: 0.0, dumps: 0, blocks: 0, channel_count: 0, problem: String::new(),
+            cover_share: 0.0, dumps: 0, blocks: 0, channel_count: 0, problem: String::new(), refused: None,
         }
     }
 
@@ -227,14 +229,19 @@ impl LongDelay {
     fn size(&mut self, channel_count: usize) -> bool {
         self.channel_count = channel_count;
         let need = self.needed_length();
+        if self.refused == Some((need, channel_count)) {
+            return false;
+        }
         if self.rings.len() != channel_count || need > self.mask + 1 {
             if let Some(problem) = refusal(need, channel_count) {
                 self.rings.clear();
                 self.problem = problem;
+                self.refused = Some((need, channel_count));
                 return false;
             }
         }
         self.problem.clear();
+        self.refused = None;
         if self.rings.len() != channel_count {
             // New channels: a new ring, with no history.
             self.rings = vec![vec![0.0; need]; channel_count];
@@ -868,6 +875,9 @@ mod tests {
         set(&mut delay, json!({"ms": 60_000.0}));
         assert_eq!(play(&mut delay, FAST, 64), vec![vec![0.0f32; 16]; 64]);
         assert!(delay.meters()["error"].as_str().unwrap().contains("64 channels"));
+        delay.problem = "the first text".into();
+        play(&mut delay, FAST, 64);
+        assert_eq!(delay.problem, "the first text", "the next block asks for no memory and makes no text");
         set(&mut delay, json!({"insert": false}));
         assert_eq!(play(&mut delay, FAST, 64)[63], vec![0.5; 16], "OUT passes the sound");
         set(&mut delay, json!({"insert": true, "ms": 0.0}));
