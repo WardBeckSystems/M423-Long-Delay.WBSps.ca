@@ -139,20 +139,20 @@ const keys = (id: string, key: string, steps: [number, string, number, number, s
 
 /** The panel of a delay. */
 const DELAY_PANEL: Panel = {
-  w: PANEL_WIDTH, top: 196, bottom: 20,
+  width: PANEL_WIDTH, top: 196, bottom: 20,
   items: [
-    { kind: 'text', at: [CENTRE, 189], s: 'OFFSET ms' },
-    { kind: 'html', key: 'offset', at: [CENTRE, 179], w: 50 },
-    { kind: 'text', at: [CENTRE, 168], s: 'DELAY ms' },
-    { kind: 'html', key: 'delay', at: [CENTRE, 158], w: 50 },
-    { kind: 'html', key: 'byTime', at: [CENTRE, 144], w: 52 },
-    { kind: 'html', key: 'byFrame', at: [CENTRE, 134], w: 52 },
-    { kind: 'knob', key: 'offset', label: 'OFFSET', at: [CENTRE, 111], d: 18, min: -500, max: 500, step: 0.1, unit: 'ms', ticks: 5, scale: [[-500, '-500'], [0, '0'], [500, '+500']] },
+    { kind: 'text', at: [CENTRE, 189], text: 'OFFSET ms' },
+    { kind: 'html', key: 'offset', at: [CENTRE, 179], width: 50 },
+    { kind: 'text', at: [CENTRE, 168], text: 'DELAY ms' },
+    { kind: 'html', key: 'delay', at: [CENTRE, 158], width: 50 },
+    { kind: 'html', key: 'byTime', at: [CENTRE, 144], width: 52 },
+    { kind: 'html', key: 'byFrame', at: [CENTRE, 134], width: 52 },
+    { kind: 'knob', key: 'offset', label: 'OFFSET', at: [CENTRE, 111], diameter: 18, minimum: -500, maximum: 500, step: 0.1, unit: 'ms', ticks: 5, scale: [[-500, '-500'], [0, '0'], [500, '+500']] },
     // the line that runs to the controller at the right end (issue 274)
     { kind: 'wire', from: [0, 84], to: [PANEL_WIDTH, 84] },
-    { kind: 'text', at: [PANEL_WIDTH - 4, 84], s: '▶' },
-    { kind: 'html', key: 'tape', at: [CENTRE, 62], w: 46 },
-    { kind: 'push', key: 'bypass', label: 'BYPASS (lit: straight through, no delay)', at: [CENTRE, 36], d: 9, colour: 'yellow' },
+    { kind: 'text', at: [PANEL_WIDTH - 4, 84], text: '▶' },
+    { kind: 'html', key: 'tape', at: [CENTRE, 62], width: 46 },
+    { kind: 'push', key: 'bypass', label: 'BYPASS (lit: straight through, no delay)', at: [CENTRE, 36], diameter: 9, colour: 'yellow' },
     keyName('BYP', [CENTRE, 36]),
   ],
 };
@@ -175,36 +175,36 @@ function delayFace(channel: number): InsertFace {
       offset: screen(`offset${channel}`), delay: screen(`delay${channel}`),
       byTime: keys(id, 'offset', [[-1, '−1', -500, 500, '1 ms earlier'], [-0.01, '−.01', -500, 500, '0.01 ms earlier'], [0.01, '+.01', -500, 500, '0.01 ms later'], [1, '+1', -500, 500, '1 ms later']]),
       byFrame: keys(id, 'offset', [[-oneFrame(gang), '−FR', -500, 500, 'one frame earlier'], [oneFrame(gang), '+FR', -500, 500, 'one frame later']]),
-      tape: maskingTape(tapes, id, '', { cls: 'ir-tape' }),
+      tape: maskingTape(tapes, id, '', { className: 'ir-tape' }),
     }),
   };
 }
 
 /** The panel of the controller, two modules wide. */
 const CONTROLLER_PANEL: Panel = {
-  w: PANEL_WIDTH * 2, top: 196, bottom: 20,
+  width: PANEL_WIDTH * 2, top: 196, bottom: 20,
   items: [
-    { kind: 'text', at: [CENTRE, 189], s: 'COMMON DELAY' },
-    { kind: 'html', key: 'total', at: [CENTRE, 179], w: 50 },
-    { kind: 'html', key: 'inFrames', at: [CENTRE, 168], w: 50 },
-    { kind: 'html', key: 'inSamples', at: [CENTRE, 157], w: 50 },
-    { kind: 'knob', key: 'master', label: 'MASTER', at: [CENTRE + PANEL_WIDTH, 170], d: 22, min: 0, max: 2000, step: 0.1, unit: 'ms', ticks: 5, scale: [[0, '0'], [1000, '1s'], [2000, '2s']] },
-    { kind: 'text', at: [CENTRE + PANEL_WIDTH, 150], s: 'MASTER' },
-    { kind: 'html', key: 'master', at: [CENTRE, 141], w: 50 },
-    { kind: 'html', key: 'byTime', at: [CENTRE + PANEL_WIDTH, 141], w: 52 },
-    { kind: 'html', key: 'rate', at: [CENTRE, 129], w: 50 },
-    { kind: 'html', key: 'byFrame', at: [CENTRE + PANEL_WIDTH, 129], w: 52 },
+    { kind: 'text', at: [CENTRE, 189], text: 'COMMON DELAY' },
+    { kind: 'html', key: 'total', at: [CENTRE, 179], width: 50 },
+    { kind: 'html', key: 'inFrames', at: [CENTRE, 168], width: 50 },
+    { kind: 'html', key: 'inSamples', at: [CENTRE, 157], width: 50 },
+    { kind: 'knob', key: 'master', label: 'MASTER', at: [CENTRE + PANEL_WIDTH, 170], diameter: 22, minimum: 0, maximum: 2000, step: 0.1, unit: 'ms', ticks: 5, scale: [[0, '0'], [1000, '1s'], [2000, '2s']] },
+    { kind: 'text', at: [CENTRE + PANEL_WIDTH, 150], text: 'MASTER' },
+    { kind: 'html', key: 'master', at: [CENTRE, 141], width: 50 },
+    { kind: 'html', key: 'byTime', at: [CENTRE + PANEL_WIDTH, 141], width: 52 },
+    { kind: 'html', key: 'rate', at: [CENTRE, 129], width: 50 },
+    { kind: 'html', key: 'byFrame', at: [CENTRE + PANEL_WIDTH, 129], width: 52 },
     ...Array.from({ length: NAMED }, (unused, index): Panel['items'] => {
       const height = 109 - index * 18;
       return [
-        { kind: 'push', key: `engaged${index}`, label: `ALIGNMENT ${index + 1} (lit: added to the common delay)`, at: [9, height], d: 8, colour: 'white' },
-        { kind: 'text', at: [31, height + 3.5], s: `ALIGNMENT ${index + 1}` },
-        { kind: 'html', key: `follow${index}`, at: [31, height - 4], w: 20 },
-        { kind: 'html', key: `named${index}`, at: [63, height], w: 34 },
-        { kind: 'html', key: `byNamed${index}`, at: [96, height], w: 26 },
+        { kind: 'push', key: `engaged${index}`, label: `ALIGNMENT ${index + 1} (lit: added to the common delay)`, at: [9, height], diameter: 8, colour: 'white' },
+        { kind: 'text', at: [31, height + 3.5], text: `ALIGNMENT ${index + 1}` },
+        { kind: 'html', key: `follow${index}`, at: [31, height - 4], width: 20 },
+        { kind: 'html', key: `named${index}`, at: [63, height], width: 34 },
+        { kind: 'html', key: `byNamed${index}`, at: [96, height], width: 26 },
       ];
     }).flat(),
-    { kind: 'html', key: 'takeSync', at: [CENTRE + PANEL_WIDTH, 23], w: 34 },
+    { kind: 'html', key: 'takeSync', at: [CENTRE + PANEL_WIDTH, 23], width: 34 },
   ],
 };
 
