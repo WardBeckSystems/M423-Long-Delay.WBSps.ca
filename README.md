@@ -137,6 +137,204 @@ was DLY-60), numbered in the M42x range.
 Purpose on a job: stadium delay towers set in metres or feet, the fractional alignment of two microphones, a programme
 delay up to 60 s with DUMP.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+- M423 Long Delay
+- M423G Ganged Delay
+- M423M Master Delay
+
+### M423 Long Delay
+
+#### What it is for
+
+The M423 makes a sound late by up to 60 s, in up to four taps. Use it for a call-in show with a DUMP key, for loudspeaker towers, or to line up two microphones. It can delay a picture with the sound.
+
+#### How it works
+
+The Audio Tap runs the M423 as an insert on one flow of 1 to 64 channels. The result goes into a new flow, named after the source with .Delayed at the end; the source flow does not change. Each tap has a time and a level, and the output is the sum of the taps that are on. DUMP throws the sound that waits away, and the delay then grows back slowly without a change of pitch.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **RECEIVER** | In the drawer under the bottom screw. Selects the flow that the module takes. The drawer also shows the name of the output flow, which ends in .Delayed, and the level bars. The IN bars are above and the OUT bars are below, one bar for each channel. |
+| 2 | **KEY** | In the drawer under the bottom screw. Selects the cover sound that COVER sends while DUMP rebuilds the delay. |
+| 3 | **◄ and ►** | Select the tap, 1 to 4, that TIME and LEVEL work on. The screen between them shows it. |
+| 4 | **Time screens** | Show the delay of the tap in ms and in samples. |
+| 5 | **Distance line** | Shows how far sound travels in that time, in metres and in feet, at the temperature that TEMP sets. |
+| 6 | **−1, +1, −.01, +.01** | Change the delay of the tap by 1 ms or by 0.01 ms. |
+| 7 | **TIME** | Sets the delay of the tap, up to 60 s. Tap 1 starts at 100 ms. |
+| 8 | **LEVEL dB** | Sets the level of the tap, from OFF to +6 dB. Tap 1 starts at 0 dB, and the others start at OFF. |
+| 9 | **TEMP °C** | Sets the temperature of the air for the distance line, from −20 to 50 °C. It starts at 20 °C. It does not change the delay. |
+| 10 | **DEPTH** | The bar shows the delay that the module has now and the delay that you set, in s. |
+| 11 | **REBUILD** | The amber lamp lights while the delay grows back. |
+| 12 | **DUMP** | The yellow key drops the delay at once. The sound that waits never comes out. |
+| 13 | **IN lamp** | The red lamp lights while the module is in. |
+| 14 | **DLY** | The red key puts the module in or out. It starts in. When it is out, the sound goes straight through. |
+| 15 | **COVER** | With this white key in, the KEY flow goes out while the delay grows back. It starts out. With no KEY flow, the output is silent. |
+| 16 | **PICTURE** | Selects a video flow that the module delays with the sound. It starts at none. |
+| 17 | **COVER picture** | Selects the picture that goes out while the delay grows back: none, black or a video flow. |
+| 18 | **PICTURE ALARM** | The red lamp lights when picture and sound are more than one frame apart, or when there is no picture. The text beside it says why. |
+
+#### How to protect a call-in show from bad words
+
+1. Push the bottom screw, pick the source at RECEIVER, then push the screw again.
+2. Push DLY until the IN lamp lights.
+3. Turn TIME to 10 s.
+4. Wait until DEPTH shows 10 s.
+5. Send the .Delayed flow to air.
+6. Push DUMP as soon as a caller says something bad.
+
+**Result:** The bad words never go to air. REBUILD lights until the delay is complete again.
+
+#### How to send something else while the delay grows back
+
+1. Push the bottom screw and pick the cover sound at KEY.
+2. Push COVER in.
+3. Push DUMP to test it.
+4. Look at REBUILD, and listen to the .Delayed flow.
+
+**Result:** The cover sound plays until REBUILD goes out, then the programme comes back.
+
+#### How to delay a loudspeaker tower
+
+1. Set TEMP °C to the temperature of the air.
+2. Turn TIME until the distance line shows the distance from the stage to the tower.
+3. Push −1 or +1 to correct it.
+4. Pick the .Delayed flow at the feed of the tower.
+
+**Result:** The sound from the tower arrives together with the sound from the stage.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| DUMP does not protect a second time at once. | The delay grows back by only 1 s in 50 s. | Wait until REBUILD goes out, or use COVER. |
+| LEVEL and TIME change nothing that you hear. | The screen shows a tap that is OFF. | Push ◄ until the screen shows TAP 1, or turn LEVEL dB up. |
+| You hear the sound twice. | Two taps are on. | Step to the second tap and turn LEVEL dB to OFF. |
+| After DUMP the output is silent. | COVER is in and KEY has no flow. | Pick a cover sound at KEY, or push COVER out. |
+| The face is dark and nothing moves. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+
+#### Good to know
+
+- The bucket has ten M423 modules.
+
+### M423G Ganged Delay
+
+#### What it is for
+
+The M423G is one of eight delays that move together with one master. Use the rack to line up eight sounds with a picture and to keep small differences between them.
+
+#### How it works
+
+The Audio Tap runs the M423G as an insert on one flow of 1 to 64 channels. The result goes into a new flow, named after the source with .Delayed at the end; the source flow does not change. The delay of the module is the COMMON DELAY of the M423M at the right end, plus its own OFFSET. The sum never goes below 0 ms or above 60 s.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **RECEIVER** | In the drawer under the bottom screw. Selects the flow that the module takes. The drawer also shows the name of the output flow, which ends in .Delayed, and the level bars. The IN bars are above and the OUT bars are below, one bar for each channel. |
+| 2 | **OFFSET screen** | Shows the offset of this delay in ms, with its sign. |
+| 3 | **DELAY screen** | Shows the whole delay of this module in ms. |
+| 4 | **−1, −.01, +.01, +1** | Change the offset by 1 ms or by 0.01 ms. |
+| 5 | **−FR and +FR** | Change the offset by one frame. The M423M sets the frame rate. |
+| 6 | **OFFSET** | Moves this delay alone, from −500 to +500 ms. It starts at 0 ms. |
+| 7 | **Masking tape** | A strip to write on. Click it to write, to colour it or to draw on it. |
+| 8 | **BYP** | The yellow key sends the sound straight through with no delay. It is lit while the bypass is in. It starts out. |
+
+#### How to line up one microphone that is too early
+
+1. Push the bottom screw, pick the microphone at RECEIVER, then push the screw again.
+2. Click the tape and write the name of the microphone.
+3. Push +1 until the microphone agrees with the picture.
+4. Push +.01 or −.01 for the last correction.
+
+**Result:** OFFSET shows the difference, and the other seven delays do not move.
+
+#### How to compare the sound with and without the delay
+
+1. Listen to the .Delayed flow.
+2. Push BYP until it is lit, and listen again.
+3. Push BYP again.
+
+**Result:** You hear the difference that the delay makes.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The module has a delay, but OFFSET is 0. | The M423M adds the COMMON DELAY to all eight modules. | Read COMMON DELAY on the M423M. |
+| A minus OFFSET does nothing more. | The whole delay is at 0 ms, and it cannot go lower. | Turn MASTER on the M423M up. |
+| One sound is early and the others are correct. | BYP is lit on that module. | Push BYP until its light goes out. |
+| DELAY shows a time, but no sound comes out. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+
+#### Good to know
+
+- The eight modules and the M423M work as one rack.
+
+### M423M Master Delay
+
+#### What it is for
+
+The M423M sets the common delay of the eight M423G delays in its rack. Use it to line up all sound with a picture that arrives late.
+
+#### How it works
+
+The M423M has no RECEIVER and no sound of its own. The COMMON DELAY is MASTER plus each ALIGNMENT that is on. An ALIGNMENT can follow the delay that a video function of this Tap reports. Each M423G then adds its own OFFSET.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **COMMON DELAY** | Three screens show the common delay: in ms, in frames (FR) and in samples (SMP). |
+| 2 | **MASTER** | Sets the delay of all eight modules, from 0 to 2 s. It starts at 0 ms. The screen at the left shows it. |
+| 3 | **−1, −.01, +.01, +1** | Change MASTER by 1 ms or by 0.01 ms. The keys go up to 60 s. |
+| 4 | **◄ and ► at FPS** | Select the frame rate for the frame screen and the frame keys: 23.976, 25, 29.97, 50 or 59.94. It starts at 29.97. |
+| 5 | **−FR, −SMP, +SMP, +FR** | Change MASTER by one frame or by one sample. |
+| 6 | **ALIGNMENT 1 to 5** | Each white key adds the time of its line to the common delay. It is lit while it adds. 1 to 4 start in, and 5 starts out. |
+| 7 | **MAN, CHR, SCL, HDR, FRC** | The small key selects what the line follows. MAN is its own time. CHR is the chroma keyer, SCL the scaler, HDR the dynamic range converter, FRC the frame rate converter. |
+| 8 | **ALIGNMENT screens** | Show the time of each line in ms. |
+| 9 | **−FR, −1, +1, +FR** | Change the time of the line by hand. The line then goes to MAN. |
+| 10 | **SYNC** | Moves MASTER by the offset that the AV sync analyzer X768 measures. |
+
+#### How to line up all sound with a late picture
+
+1. Set the frame rate of the picture with ◄ or ►.
+2. Look at the lips of a talker.
+3. Push +FR until lips and voice agree.
+4. Push +1 or −1 for the last correction.
+
+**Result:** COMMON DELAY shows the delay of the picture, and all eight delays follow it.
+
+#### How to keep a fixed delay for one piece of equipment
+
+1. Push the small key of ALIGNMENT 5 until it shows MAN.
+2. Push +FR of this line until its screen shows the delay of the equipment.
+3. Push ALIGNMENT 5 when the equipment is in the picture path.
+4. Push it again when the equipment is out of the path.
+
+**Result:** One push adds or removes the delay of the equipment on all eight modules.
+
+#### How to use the measured offset
+
+1. Measure the offset of picture and sound with the X768.
+2. Push SYNC once.
+3. Measure again.
+
+**Result:** MASTER moves by the measured offset.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| COMMON DELAY is more than MASTER. | One or more ALIGNMENT keys add their time. | Read the ALIGNMENT screens, and push out the keys that you do not need. |
+| An ALIGNMENT stays at 0. | The video function that it follows reports no delay. | Push the small key until it shows MAN, then set the time by hand. |
+| SYNC does nothing. | The Audio Tap does not run, or the X768 has no measurement. | Start the Ward-Beck Audio Tap, and measure with the X768 first. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->

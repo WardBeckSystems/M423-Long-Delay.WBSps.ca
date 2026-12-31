@@ -1,0 +1,432 @@
+{
+  "modules": [
+    {
+      "model": "M423",
+      "name": "Long Delay",
+      "purpose": "The M423 makes a sound late by up to 60 s, in up to four taps. Use it for a call-in show with a DUMP key, for loudspeaker towers, or to line up two microphones. It can delay a picture with the sound.",
+      "works": "The Audio Tap runs the M423 as an insert on one flow of 1 to 64 channels. The result goes into a new flow, named after the source with .Delayed at the end; the source flow does not change. Each tap has a time and a level, and the output is the sum of the taps that are on. DUMP throws the sound that waits away, and the delay then grows back slowly without a change of pitch.",
+      "controls": [
+        {
+          "name": "RECEIVER",
+          "does": "Selects the flow that the module takes. The drawer also shows the name of the output flow, which ends in .Delayed, and the level bars. The IN bars are above and the OUT bars are below, one bar for each channel.",
+          "where": "In the drawer under the bottom screw"
+        },
+        {
+          "name": "KEY",
+          "does": "Selects the cover sound that COVER sends while DUMP rebuilds the delay.",
+          "where": "In the drawer under the bottom screw"
+        },
+        {
+          "name": "◄ and ►",
+          "does": "Select the tap, 1 to 4, that TIME and LEVEL work on. The screen between them shows it.",
+          "match": [
+            "[data-ir-key=\"sel\"]"
+          ]
+        },
+        {
+          "name": "Time screens",
+          "does": "Show the delay of the tap in ms and in samples.",
+          "match": [
+            ".ldl-dm"
+          ]
+        },
+        {
+          "name": "Distance line",
+          "does": "Shows how far sound travels in that time, in metres and in feet, at the temperature that TEMP sets.",
+          "match": [
+            ".ldl-dist"
+          ]
+        },
+        {
+          "name": "−1, +1, −.01, +.01",
+          "does": "Change the delay of the tap by 1 ms or by 0.01 ms.",
+          "match": [
+            ".ldl-fine .ldl-step"
+          ]
+        },
+        {
+          "name": "TIME",
+          "does": "Sets the delay of the tap, up to 60 s. Tap 1 starts at 100 ms.",
+          "match": [
+            "[data-ir-kind=\"knob\"][data-ir-key=\"ms\"]"
+          ]
+        },
+        {
+          "name": "LEVEL dB",
+          "does": "Sets the level of the tap, from OFF to +6 dB. Tap 1 starts at 0 dB, and the others start at OFF.",
+          "match": [
+            "level_db"
+          ]
+        },
+        {
+          "name": "TEMP °C",
+          "does": "Sets the temperature of the air for the distance line, from −20 to 50 °C. It starts at 20 °C. It does not change the delay.",
+          "match": [
+            "temp_c"
+          ]
+        },
+        {
+          "name": "DEPTH",
+          "does": "The bar shows the delay that the module has now and the delay that you set, in s.",
+          "match": [
+            ".ldl-depth"
+          ]
+        },
+        {
+          "name": "REBUILD",
+          "does": "The amber lamp lights while the delay grows back.",
+          "match": [
+            "[data-ir-lamp=\"rebuild\"]"
+          ]
+        },
+        {
+          "name": "DUMP",
+          "does": "The yellow key drops the delay at once. The sound that waits never comes out.",
+          "match": [
+            "dump"
+          ]
+        },
+        {
+          "name": "IN lamp",
+          "does": "The red lamp lights while the module is in.",
+          "match": [
+            "[data-ir-lamp=\"lamp\"]"
+          ]
+        },
+        {
+          "name": "DLY",
+          "does": "The red key puts the module in or out. It starts in. When it is out, the sound goes straight through.",
+          "match": [
+            "insert"
+          ]
+        },
+        {
+          "name": "COVER",
+          "does": "With this white key in, the KEY flow goes out while the delay grows back. It starts out. With no KEY flow, the output is silent.",
+          "match": [
+            "cover"
+          ]
+        },
+        {
+          "name": "PICTURE",
+          "does": "Selects a video flow that the module delays with the sound. It starts at none.",
+          "match": [
+            "[data-ldl-video=\"source\"]"
+          ]
+        },
+        {
+          "name": "COVER picture",
+          "does": "Selects the picture that goes out while the delay grows back: none, black or a video flow.",
+          "match": [
+            "[data-ldl-video=\"cover\"]"
+          ]
+        },
+        {
+          "name": "PICTURE ALARM",
+          "does": "The red lamp lights when picture and sound are more than one frame apart, or when there is no picture. The text beside it says why.",
+          "match": [
+            "[data-ir-lamp=\"video_alarm\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "protect a call-in show from bad words",
+          "steps": [
+            "Push the bottom screw, pick the source at RECEIVER, then push the screw again.",
+            "Push DLY until the IN lamp lights.",
+            "Turn TIME to 10 s.",
+            "Wait until DEPTH shows 10 s.",
+            "Send the .Delayed flow to air.",
+            "Push DUMP as soon as a caller says something bad."
+          ],
+          "result": "The bad words never go to air. REBUILD lights until the delay is complete again."
+        },
+        {
+          "title": "send something else while the delay grows back",
+          "steps": [
+            "Push the bottom screw and pick the cover sound at KEY.",
+            "Push COVER in.",
+            "Push DUMP to test it.",
+            "Look at REBUILD, and listen to the .Delayed flow."
+          ],
+          "result": "The cover sound plays until REBUILD goes out, then the programme comes back."
+        },
+        {
+          "title": "delay a loudspeaker tower",
+          "steps": [
+            "Set TEMP °C to the temperature of the air.",
+            "Turn TIME until the distance line shows the distance from the stage to the tower.",
+            "Push −1 or +1 to correct it.",
+            "Pick the .Delayed flow at the feed of the tower."
+          ],
+          "result": "The sound from the tower arrives together with the sound from the stage."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "DUMP does not protect a second time at once.",
+          "cause": "The delay grows back by only 1 s in 50 s.",
+          "remedy": "Wait until REBUILD goes out, or use COVER."
+        },
+        {
+          "sign": "LEVEL and TIME change nothing that you hear.",
+          "cause": "The screen shows a tap that is OFF.",
+          "remedy": "Push ◄ until the screen shows TAP 1, or turn LEVEL dB up."
+        },
+        {
+          "sign": "You hear the sound twice.",
+          "cause": "Two taps are on.",
+          "remedy": "Step to the second tap and turn LEVEL dB to OFF."
+        },
+        {
+          "sign": "After DUMP the output is silent.",
+          "cause": "COVER is in and KEY has no flow.",
+          "remedy": "Pick a cover sound at KEY, or push COVER out."
+        },
+        {
+          "sign": "The face is dark and nothing moves.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ],
+      "notes": [
+        "The bucket has ten M423 modules."
+      ]
+    },
+    {
+      "model": "M423G",
+      "name": "Ganged Delay",
+      "purpose": "The M423G is one of eight delays that move together with one master. Use the rack to line up eight sounds with a picture and to keep small differences between them.",
+      "works": "The Audio Tap runs the M423G as an insert on one flow of 1 to 64 channels. The result goes into a new flow, named after the source with .Delayed at the end; the source flow does not change. The delay of the module is the COMMON DELAY of the M423M at the right end, plus its own OFFSET. The sum never goes below 0 ms or above 60 s.",
+      "controls": [
+        {
+          "name": "RECEIVER",
+          "does": "Selects the flow that the module takes. The drawer also shows the name of the output flow, which ends in .Delayed, and the level bars. The IN bars are above and the OUT bars are below, one bar for each channel.",
+          "where": "In the drawer under the bottom screw"
+        },
+        {
+          "name": "OFFSET screen",
+          "does": "Shows the offset of this delay in ms, with its sign.",
+          "match": [
+            "[data-gang^=\"offset\"]"
+          ]
+        },
+        {
+          "name": "DELAY screen",
+          "does": "Shows the whole delay of this module in ms.",
+          "match": [
+            "[data-gang^=\"delay\"]"
+          ]
+        },
+        {
+          "name": "−1, −.01, +.01, +1",
+          "does": "Change the offset by 1 ms or by 0.01 ms.",
+          "match": [
+            "[data-ir-kind=\"step\"][data-ir-key=\"offset\"][aria-label*=\" ms \"]"
+          ]
+        },
+        {
+          "name": "−FR and +FR",
+          "does": "Change the offset by one frame. The M423M sets the frame rate.",
+          "match": [
+            "[data-ir-kind=\"step\"][data-ir-key=\"offset\"][aria-label*=\"frame\"]"
+          ]
+        },
+        {
+          "name": "OFFSET",
+          "does": "Moves this delay alone, from −500 to +500 ms. It starts at 0 ms.",
+          "match": [
+            "[data-ir-kind=\"knob\"][data-ir-key=\"offset\"]"
+          ]
+        },
+        {
+          "name": "Masking tape",
+          "does": "A strip to write on. Click it to write, to colour it or to draw on it.",
+          "match": [
+            ".mtape"
+          ]
+        },
+        {
+          "name": "BYP",
+          "does": "The yellow key sends the sound straight through with no delay. It is lit while the bypass is in. It starts out.",
+          "match": [
+            "bypass"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "line up one microphone that is too early",
+          "steps": [
+            "Push the bottom screw, pick the microphone at RECEIVER, then push the screw again.",
+            "Click the tape and write the name of the microphone.",
+            "Push +1 until the microphone agrees with the picture.",
+            "Push +.01 or −.01 for the last correction."
+          ],
+          "result": "OFFSET shows the difference, and the other seven delays do not move."
+        },
+        {
+          "title": "compare the sound with and without the delay",
+          "steps": [
+            "Listen to the .Delayed flow.",
+            "Push BYP until it is lit, and listen again.",
+            "Push BYP again."
+          ],
+          "result": "You hear the difference that the delay makes."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The module has a delay, but OFFSET is 0.",
+          "cause": "The M423M adds the COMMON DELAY to all eight modules.",
+          "remedy": "Read COMMON DELAY on the M423M."
+        },
+        {
+          "sign": "A minus OFFSET does nothing more.",
+          "cause": "The whole delay is at 0 ms, and it cannot go lower.",
+          "remedy": "Turn MASTER on the M423M up."
+        },
+        {
+          "sign": "One sound is early and the others are correct.",
+          "cause": "BYP is lit on that module.",
+          "remedy": "Push BYP until its light goes out."
+        },
+        {
+          "sign": "DELAY shows a time, but no sound comes out.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ],
+      "notes": [
+        "The eight modules and the M423M work as one rack."
+      ]
+    },
+    {
+      "model": "M423M",
+      "name": "Master Delay",
+      "purpose": "The M423M sets the common delay of the eight M423G delays in its rack. Use it to line up all sound with a picture that arrives late.",
+      "works": "The M423M has no RECEIVER and no sound of its own. The COMMON DELAY is MASTER plus each ALIGNMENT that is on. An ALIGNMENT can follow the delay that a video function of this Tap reports. Each M423G then adds its own OFFSET.",
+      "controls": [
+        {
+          "name": "COMMON DELAY",
+          "does": "Three screens show the common delay: in ms, in frames (FR) and in samples (SMP).",
+          "match": [
+            "[data-gang=\"total\"], [data-gang=\"inFrames\"], [data-gang=\"inSamples\"]"
+          ]
+        },
+        {
+          "name": "MASTER",
+          "does": "Sets the delay of all eight modules, from 0 to 2 s. It starts at 0 ms. The screen at the left shows it.",
+          "match": [
+            "[data-ir-kind=\"knob\"][data-ir-key=\"master\"]"
+          ]
+        },
+        {
+          "name": "−1, −.01, +.01, +1",
+          "does": "Change MASTER by 1 ms or by 0.01 ms. The keys go up to 60 s.",
+          "match": [
+            "[data-ir-kind=\"step\"][data-ir-key=\"master\"][aria-label*=\" ms \"]"
+          ]
+        },
+        {
+          "name": "◄ and ► at FPS",
+          "does": "Select the frame rate for the frame screen and the frame keys: 23.976, 25, 29.97, 50 or 59.94. It starts at 29.97.",
+          "match": [
+            "[data-ir-key=\"rate\"]"
+          ]
+        },
+        {
+          "name": "−FR, −SMP, +SMP, +FR",
+          "does": "Change MASTER by one frame or by one sample.",
+          "match": [
+            "[data-ir-kind=\"step\"][data-ir-key=\"master\"][aria-label*=\"one \"]"
+          ]
+        },
+        {
+          "name": "ALIGNMENT 1 to 5",
+          "does": "Each white key adds the time of its line to the common delay. It is lit while it adds. 1 to 4 start in, and 5 starts out.",
+          "match": [
+            "[data-ir-key^=\"engaged\"]"
+          ]
+        },
+        {
+          "name": "MAN, CHR, SCL, HDR, FRC",
+          "does": "The small key selects what the line follows. MAN is its own time. CHR is the chroma keyer, SCL the scaler, HDR the dynamic range converter, FRC the frame rate converter.",
+          "match": [
+            "[data-ir-key^=\"follow\"]"
+          ]
+        },
+        {
+          "name": "ALIGNMENT screens",
+          "does": "Show the time of each line in ms.",
+          "match": [
+            "[data-gang^=\"named\"]"
+          ]
+        },
+        {
+          "name": "−FR, −1, +1, +FR",
+          "does": "Change the time of the line by hand. The line then goes to MAN.",
+          "match": [
+            "[data-ir-key^=\"named\"]"
+          ]
+        },
+        {
+          "name": "SYNC",
+          "does": "Moves MASTER by the offset that the AV sync analyzer X768 measures.",
+          "match": [
+            "take"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "line up all sound with a late picture",
+          "steps": [
+            "Set the frame rate of the picture with ◄ or ►.",
+            "Look at the lips of a talker.",
+            "Push +FR until lips and voice agree.",
+            "Push +1 or −1 for the last correction."
+          ],
+          "result": "COMMON DELAY shows the delay of the picture, and all eight delays follow it."
+        },
+        {
+          "title": "keep a fixed delay for one piece of equipment",
+          "steps": [
+            "Push the small key of ALIGNMENT 5 until it shows MAN.",
+            "Push +FR of this line until its screen shows the delay of the equipment.",
+            "Push ALIGNMENT 5 when the equipment is in the picture path.",
+            "Push it again when the equipment is out of the path."
+          ],
+          "result": "One push adds or removes the delay of the equipment on all eight modules."
+        },
+        {
+          "title": "use the measured offset",
+          "steps": [
+            "Measure the offset of picture and sound with the X768.",
+            "Push SYNC once.",
+            "Measure again."
+          ],
+          "result": "MASTER moves by the measured offset."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "COMMON DELAY is more than MASTER.",
+          "cause": "One or more ALIGNMENT keys add their time.",
+          "remedy": "Read the ALIGNMENT screens, and push out the keys that you do not need."
+        },
+        {
+          "sign": "An ALIGNMENT stays at 0.",
+          "cause": "The video function that it follows reports no delay.",
+          "remedy": "Push the small key until it shows MAN, then set the time by hand."
+        },
+        {
+          "sign": "SYNC does nothing.",
+          "cause": "The Audio Tap does not run, or the X768 has no measurement.",
+          "remedy": "Start the Ward-Beck Audio Tap, and measure with the X768 first."
+        }
+      ]
+    }
+  ]
+}
