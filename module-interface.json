@@ -4,14 +4,16 @@
   "path": "SUB MODULE - Long-Delay.WBSps.ca",
   "shell": {
     "repository": "https://github.com/WardBeckSystems/XTM.WBSps.ca.git",
-    "commit": "a9f051b65b3c317d087279e534c4ec13c90a34f0"
+    "commit": "d7855b03d3ea590b244603b2b699bb0d1f0e24db"
   },
   "takes": {
     "shell": [
       "src/audio/engine/racks",
+      "src/core/tap-base",
       "src/modules/insert-kit",
       "src/modules/insert-rack",
       "src/modules/masking-tape",
+      "src/modules/visible-loop",
       "src/views/xtm/lib/dot-name"
     ],
     "otherModules": [],
