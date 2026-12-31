@@ -134,6 +134,10 @@ pub struct LongDelay {
     dumps: u64,
     /// Blocks processed so far.
     blocks: u64,
+    /// The channels of the last block (0: none yet).
+    channel_count: usize,
+    /// Why there are no rings ("": there are).
+    problem: String,
 }
 
 impl Default for LongDelay {
@@ -155,6 +159,19 @@ fn flag(name: &str, value: &Value) -> Result<bool, String> {
     value.as_bool().ok_or_else(|| format!("{name} must be true or false"))
 }
 
+/// The most samples that the rings of all channels hold together: 2 gigabytes. That is a minute of 64 channels at 96
+/// kilohertz.
+pub const MOST_SAMPLES: usize = 1 << 29;
+
+/// Gives why rings of `length` samples for `channel_count` channels cannot be made, or None when they can.
+///
+/// Why: a reservation that fails inside `vec!` ends the whole program that runs the module.
+fn refusal(length: usize, channel_count: usize) -> Option<String> {
+    let total = length.checked_mul(channel_count).filter(|total| *total <= MOST_SAMPLES);
+    let can_be_reserved = total.is_some_and(|total| Vec::<f32>::new().try_reserve_exact(total).is_ok());
+    (!can_be_reserved).then(|| format!("no memory for this TIME with {channel_count} channels at this sample rate: take a shorter one"))
+}
+
 impl LongDelay {
     /// Tap 1 at 100 milliseconds and 0 decibels, the others OFF; 20 °C; IN. Why: the M423K's default, one tap.
     pub fn new() -> LongDelay {
@@ -162,7 +179,7 @@ impl LongDelay {
         LongDelay {
             insert: true, taps: [Tap { milliseconds: 100.0, level_decibels: 0.0, now: -1.0, ..off }, off, off, off], selected: 1,
             temperature_celsius: 20.0, rate: 0, rings: Vec::new(), mask: 0, written: 0, history_start: 0, dump: false, dumped_at: 0, cover: false,
-            cover_share: 0.0, dumps: 0, blocks: 0,
+            cover_share: 0.0, dumps: 0, blocks: 0, channel_count: 0, problem: String::new(),
         }
     }
 
@@ -198,16 +215,30 @@ impl LongDelay {
         Some(shortest.max(0.0) / self.rate as f64)
     }
 
-    /// Makes the rings long enough for the longest tap. Why: a minute of 64 channels is 737 megabytes: only what is used.
-    fn size(&mut self, channel_count: usize) {
+    /// Gives how long a ring must be for the longest tap that sounds.
+    fn needed_length(&self) -> usize {
         let longest = (0..TAPS).filter(|&tap| self.on(tap)).map(|tap| self.target(tap)).fold(0.0, f64::max);
         // the splice search looks one comparison stretch beyond the longest delay
-        let need = (longest.ceil() as usize + self.samples_in(SPLICE_FADE_SECONDS) + 4).next_power_of_two();
+        (longest.ceil() as usize + self.samples_in(SPLICE_FADE_SECONDS) + 4).next_power_of_two().max(1024)
+    }
+
+    /// Makes the rings long enough for the longest tap. Gives false, and there are no rings, when there is no memory for
+    /// them. Why: a minute of 64 channels is 737 megabytes: only what is used.
+    fn size(&mut self, channel_count: usize) -> bool {
+        self.channel_count = channel_count;
+        let need = self.needed_length();
+        if self.rings.len() != channel_count || need > self.mask + 1 {
+            if let Some(problem) = refusal(need, channel_count) {
+                self.rings.clear();
+                self.problem = problem;
+                return false;
+            }
+        }
+        self.problem.clear();
         if self.rings.len() != channel_count {
             // New channels: a new ring, with no history.
-            let length = need.max(1024);
-            self.rings = vec![vec![0.0; length]; channel_count];
-            self.mask = length - 1;
+            self.rings = vec![vec![0.0; need]; channel_count];
+            self.mask = need - 1;
             self.history_start = self.written;
         } else if need > self.mask + 1 {
             // Longer: a longer ring that keeps every sample the old one held.
@@ -222,6 +253,7 @@ impl LongDelay {
             self.mask = need - 1;
             self.history_start = self.written - kept;
         }
+        true
     }
 
     /// Gives whether the ring holds (and may still air) the sound `delay` samples before `write_place`.
@@ -349,7 +381,14 @@ impl LongDelay {
                 self.dumped_at = self.written;
             }
         }
-        self.size(channels.len());
+        if !self.size(channels.len()) {
+            // No memory for the delay (the source got more channels or a higher rate). Silence, because sound that nobody
+            // held back must not go out; OUT passes it as always.
+            if self.insert {
+                channels.iter_mut().for_each(|channel| channel.fill(0.0));
+            }
+            return;
+        }
         if !self.insert {
             // OUT: straight through, the ring still filled so IN comes back with its delay.
             for (channel_index, channel) in channels.iter().enumerate() {
@@ -475,7 +514,15 @@ impl LongDelay {
                 _ => return Err(format!("M423 has no control '{name}'")),
             }
         }
-        self.taps = taps;
+        let old_length = self.needed_length();
+        let old_taps = std::mem::replace(&mut self.taps, taps);
+        // Only a longer TIME is refused, so that a shorter one always helps.
+        if self.rate > 0 && self.needed_length() > old_length {
+            if let Some(problem) = refusal(self.needed_length(), self.channel_count) {
+                self.taps = old_taps;
+                return Err(problem);
+            }
+        }
         self.insert = insert;
         self.cover = cover;
         self.selected = selected;
@@ -492,7 +539,7 @@ impl LongDelay {
         let held = if self.rate > 0 && !self.rings.is_empty() { Some((self.mask + 1) as f64 / self.rate as f64) } else { None };
         json!({"lamp": self.insert, "rebuild": self.rebuilding() || self.dump,
                "programme_seconds": self.programme_seconds(), "held_seconds": held, "dumps": self.dumps,
-               "covering": self.covering(), "blocks": self.blocks,
+               "covering": self.covering(), "blocks": self.blocks, "error": self.problem,
                "now": (0..TAPS).map(|tap| (self.taps[tap].now.max(0.0) * 100.0).round() / 100.0).collect::<Vec<_>>()})
     }
 }
@@ -797,4 +844,36 @@ mod tests {
         assert!(largest_step(&output[RATE as usize / 2..]) < 0.27);
     }
 
+
+    /// A TIME with no memory for it is refused and nothing changes. When the source changes so that there is no memory, the
+    /// module gives silence and says why, and a shorter TIME brings the sound back.
+    #[test]
+    fn a_time_with_no_memory_is_refused_and_does_not_end_the_program() {
+        const FAST: u32 = 768_000;
+        let play = |delay: &mut LongDelay, rate: u32, channel_count: usize| {
+            let mut channels = vec![vec![0.5f32; 16]; channel_count];
+            let mut slices: Vec<&mut [f32]> = channels.iter_mut().map(Vec::as_mut_slice).collect();
+            delay.process(rate, &mut slices);
+            channels
+        };
+        let mut delay = LongDelay::new();
+        play(&mut delay, FAST, 64);
+        let before = delay.settings();
+        let refused = delay.set(json!({"ms": 60_000.0, "temp_c": 5.0}).as_object().unwrap());
+        assert!(refused.unwrap_err().contains("64 channels"));
+        assert_eq!(delay.settings(), before);
+
+        // a minute is set while the source is small, or before there is one; then the source grows
+        let mut delay = LongDelay::new();
+        set(&mut delay, json!({"ms": 60_000.0}));
+        assert_eq!(play(&mut delay, FAST, 64), vec![vec![0.0f32; 16]; 64]);
+        assert!(delay.meters()["error"].as_str().unwrap().contains("64 channels"));
+        set(&mut delay, json!({"insert": false}));
+        assert_eq!(play(&mut delay, FAST, 64)[63], vec![0.5; 16], "OUT passes the sound");
+        set(&mut delay, json!({"insert": true, "ms": 0.0}));
+        // past the crossfade of 10 milliseconds
+        let last = (0..500).map(|_block| play(&mut delay, FAST, 64)).last().unwrap();
+        assert!(last[63].iter().all(|sample| (sample - 0.5).abs() < 1e-6));
+        assert_eq!(delay.meters()["error"], "");
+    }
 }
