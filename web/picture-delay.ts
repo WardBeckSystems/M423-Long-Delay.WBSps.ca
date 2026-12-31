@@ -11,6 +11,14 @@ export interface PictureState { source: string; cover: string }
 /** One video flow (GET /api/racks/video). */
 export interface VideoFlow { id: string; label: string }
 
+/**
+ * Gives the name the Audio Tap knows a face by: in a console's window the module is the console's own
+ * (`M423@Pauline`), as `racks.console` says (src/audio/engine/racks.ts of the XTM); else the face's own id.
+ */
+export function tapIdentifier(id: string, consoleName: string): string {
+  return consoleName ? `${id}@${consoleName}` : id;
+}
+
 /** Gives the delay the module works to, seconds: that of the shortest tap that sounds (what DUMP removes). */
 function setSeconds(settings: Record<string, unknown>): number {
   const times = [1, 2, 3, 4].filter((tap) => Number(settings[`level${tap}_db`] ?? (tap === 1 ? 0 : -60)) > -60).map((tap) => Number(settings[`ms${tap}`] ?? 0));

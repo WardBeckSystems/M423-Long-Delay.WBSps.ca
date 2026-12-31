@@ -26,7 +26,7 @@ import { keyName } from '../../src/modules/insert-kit';
 import { dotName } from '../../src/views/xtm/lib/dot-name';
 import { racks } from '../../src/audio/engine/racks';
 import { tapBase } from '../../src/core/tap-base';
-import { pictureStatus, depthOf, videoOptions, type PictureState, type VideoFlow } from './picture-delay';
+import { pictureStatus, depthOf, tapIdentifier, videoOptions, type PictureState, type VideoFlow } from './picture-delay';
 
 /** The width of the panel, its centre and its two columns, millimetres. Why: one module wide, as the M423K. */
 const PANEL_WIDTH = 55.49, CENTRE = PANEL_WIDTH / 2, LEFT_COLUMN = 15, RIGHT_COLUMN = 40.5;
@@ -79,9 +79,9 @@ function askVideoFlows(): void {
     .catch(() => {});
 }
 
-/** Sends the picture's source or cover to the Tap (POST /api/racks {id, video}). */
+/** Sends the picture's source or cover to the Tap (POST /api/racks {id, video}), for the module of this window's console. */
 function sendVideo(id: string, video: Partial<Record<'source' | 'cover', string>>): void {
-  void fetch(`${tapBase()}/api/racks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, video }) }).catch(() => {});
+  void fetch(`${tapBase()}/api/racks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: tapIdentifier(id, racks.console), video }) }).catch(() => {});
 }
 
 /** Sets `element`'s text when it changed. */
@@ -90,7 +90,7 @@ const say = (element: Element | null, text: string): void => { if (element && el
 /** Draws the depth meter, the picture's two lists and its state from what the Tap says (InsertFace.draw). */
 function draw(moduleElement: HTMLElement): void {
   const id = moduleElement.dataset.irFace!;
-  const rackModule = racks.modules[id] as (typeof racks.modules)[string] & { video?: PictureState } | undefined;
+  const rackModule = racks.modules[tapIdentifier(id, racks.console)] as (typeof racks.modules)[string] & { video?: PictureState } | undefined;
   const meters = (rackModule?.meters ?? {}) as Record<string, unknown>;
   const depth = depthOf(rackModule?.source ? meters.programme_seconds : null, racks.settingsOf(id));
   const bar = moduleElement.querySelector<HTMLElement>('.ldl-depth i');

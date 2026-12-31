@@ -49,3 +49,31 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM, EFFECTS → LONG
 2. TEMP to 0: the line shortens (33.11 m). The fine keys move the time by 1 ms and 0.01 ms.
 3. ► to TAP 2, LEVEL to −6 dB, TIME 250 ms: a second, quieter echo.
 4. A programme delay: TIME 10 s. DUMP: the output is live at once, REBUILD lights; the delay creeps back over minutes.
+
+### The picture with real video equipment (XTM.WBSps.ca#282)
+
+Not done yet with real equipment. Needs: a camera or player whose picture and sound reach this computer as one v210
+progressive MXL (Media eXchange Layer) video flow and one audio flow, a picture monitor and a loudspeaker on the two
+delayed flows (`<source label> DELAYED` and the module's output), and something that shows picture and sound at one
+moment: a clapper board, or a sync test clip (a flash with a beep). A lip sync analyzer (the X768) gives numbers.
+
+1. Feed the flash and beep clip. On the RECEIVER pick its sound. In PICTURE pick its video flow. TIME to 5 s.
+   Check: after 5 s the monitor shows the picture; the line beside the lamp reads PICTURE 5.00 s; PICTURE ALARM is out.
+2. Watch flash and beep on the delayed outputs. Check: they come together (the analyzer reads under one frame). Note the
+   reading.
+3. Push DUMP while a person counts aloud in front of the camera. Check: picture and sound jump to live at the same
+   count; the last 5 s are never seen or heard; REBUILD lights; PICTURE ALARM stays out.
+4. Watch flash and beep while the delay grows back (about 4 minutes for 5 s). Check: they stay together at each look,
+   the picture does not freeze for longer than one frame at a time, and the line counts up to PICTURE 5.00 s.
+5. COVER picture to black, DUMP. Check: black on the monitor until REBUILD goes out, then the delayed picture. Then
+   COVER picture to a second video flow of the same size, DUMP. Check: that flow shows while REBUILD is lit.
+6. Pull the video source (stop the sender). Check: PICTURE ALARM lights within 1 s, the line reads NO PICTURE FROM THE
+   SOURCE, the output is not a frozen old picture for longer than that. Start the sender again. Check: the alarm goes
+   out by itself.
+7. Unpatch the sound on the RECEIVER. Check: the picture goes black (NO SOUND: THE PICTURE IS HELD BACK), so a picture
+   never goes out with no delay.
+8. In a console's window (a member's console with an M423 in a strip): pick a PICTURE there. Check: the M423 of the
+   ordinary EFFECTS rack still shows PICTURE: none, and `GET /api/racks/video` lists two different `… DELAYED` flows when
+   both have a picture.
+9. Leave it one hour at TIME 10 s with a 1080p source. Check: the Tap's memory stays level (about 5 MB a picture, 25 a
+   second: 1.4 GB for 10 s), and step 2 still holds.
