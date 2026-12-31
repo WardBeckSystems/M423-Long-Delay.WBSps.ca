@@ -127,6 +127,8 @@ flowchart LR
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
 | **M423 Long Delay** | FOUR DELAYS OF UP TO 60 SECONDS | [#longdelay](https://xtm.wbsps.ca/#longdelay) | new module | [wbs-m423](https://github.com/WardBeckSystems/M423-Long-Delay.WBSps.ca/tree/main/rust/src) |
+| **M423G Ganged Delay** | EIGHT DELAYS ON ONE CONTROLLER | [#gangdelay](https://xtm.wbsps.ca/#gangdelay) | new module | [wbs-m423](https://github.com/WardBeckSystems/M423-Long-Delay.WBSps.ca/tree/main/rust/src) |
+| **M423M Master Delay** | ONE COMMON DELAY FOR THE EIGHT GANGED DELAYS | [#gangdelay](https://xtm.wbsps.ca/#gangdelay) | new module | [web/gang-delay.ts](https://github.com/WardBeckSystems/M423-Long-Delay.WBSps.ca/blob/main/web/gang-delay.ts) |
 <!-- /made:top -->
 
 The **M423 Long Delay** of the Ward-Beck XTM (EFFECTS → LONG DELAY, beside the REVERB bucket's M423K): up to four taps
@@ -338,7 +340,7 @@ The M423M has no RECEIVER and no sound of its own. The COMMON DELAY is MASTER pl
 ## Front
 
 <!-- made:front -->
-<img src="docs/front.png" alt="The front of the M423 Long Delay" height="560">
+<img src="docs/front.png" alt="The front of the M423 Long Delay" height="420">
 <!-- /made:front -->
 
 ## In its bucket
@@ -358,7 +360,7 @@ Hold the model number M423 for 0.6 s: the board opens.
 ## How to use
 
 <!-- made:use -->
-Open the XTM at [#longdelay](https://xtm.wbsps.ca/#longdelay). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
+Open the XTM at [#longdelay](https://xtm.wbsps.ca/#longdelay) and [#gangdelay](https://xtm.wbsps.ca/#gangdelay). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
 The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
@@ -544,9 +546,14 @@ Crate [`wbs-m423`](https://github.com/WardBeckSystems/M423-Long-Delay.WBSps.ca/t
 | `fn sound_speed(celsius: f64) -> f64` | Gives the speed of sound at `celsius` °C, metres a second. |
 | `fn lagrange(position: f64) -> [f64; 4]` | Gives the four third-order Lagrange weights for reading `position` (0 … 3) samples after the first of four. |
 | `struct LongDelay` | The M423: the taps, the ring of every channel and the write count. |
+| `const MOST_SAMPLES: usize = 1 << 29` | The most samples that the rings of all channels hold together: 2 gigabytes. |
 | `fn new() -> LongDelay` (`LongDelay`) | Tap 1 at 100 milliseconds and 0 decibels, the others OFF; 20 °C; IN. |
 | `fn rebuilding(&self) -> bool` (`LongDelay`) | Gives true while a tap is below its time (after a DUMP). |
+| `fn covering(&self) -> bool` (`LongDelay`) | Gives true while a DUMP is rebuilding (a longer TIME waiting for sound is not one). |
+| `fn programme_seconds(&self) -> Option<f64>` (`LongDelay`) | Gives the delay the programme has now, seconds: that of the shortest tap that sounds (what DUMP removes), 0 when OUT or with a DUMP waiting; None before the first block. |
 | `fn process(&mut self, sample_rate: u32, channels: &mut [&mut [f32]])` (`LongDelay`) | Runs one block: each channel written into its ring, then the taps read back between the samples and summed. |
+| `fn process_keyed(&mut self, sample_rate: u32, channels: &mut [&mut [f32]], key: &[&[f32]])` (`LongDelay`) | Runs one block with the KEY input beside it: as `process`, and with COVER the KEY goes out while a DUMP rebuilds. |
+| `fn keyed(&self) -> bool` (`LongDelay`) | Gives whether the KEY input is used. |
 | `fn settings(&self) -> Value` (`LongDelay`) | Gives the settings. |
 | `fn set(&mut self, changes: &Map<String, Value>) -> Result<(), String>` (`LongDelay`) | Changes settings; all checked first (a bad value changes nothing). |
 | `fn meters(&self) -> Value` (`LongDelay`) | Gives the meters. |
@@ -558,10 +565,33 @@ Insert id: `M423`, in the list `MODULES` of [`wbs-inserts`](https://github.com/W
 | Export | File | What it is |
 |---|---|---|
 | `m423(id)` | [web/M423.ts](web/M423.ts) | Makes an M423 face with id `id`. |
+| `const LONGEST_MILLISECONDS` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The longest delay, milliseconds: the longest of the M423 Long Delay engine (rust/src/lib.rs LONGEST_MILLISECONDS). |
+| `const CHANNELS` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The delay channels, and the named delays of the controller. |
+| `const FRAME_RATES` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The frame rates of the frame readout and the frame keys, frames a second. |
+| `const SAMPLE_RATE` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The sample rate of the sample readout and the sample keys, samples a second. |
+| `const FOLLOWS` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | What a named delay can follow: the word on the Tap, and the key's legend. |
+| `const newGang` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | A new bucket: no delay anywhere, 29.97 frames a second. |
+| `const namedDelay` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The time of one named delay: its own, or the latency it follows. |
+| `const commonDelay` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The delay every channel follows: the master and the engaged named delays. |
+| `fields(gang)` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The settings as POST /api/racks/gang names them. |
+| `handOver(gang)` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | What a browser that kept a bucket of before hands to a Tap that has none yet: its master, offsets and BYPASS keys, and the named delays that it used, each with … |
+| `take(gang, answer)` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | Takes what GET /api/racks/gang answers into `gang`. |
+| `const channelDelay` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | The delay of one channel: the common delay and its offset, never below 0 and never above the engine's longest. |
+| `const frames` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | Milliseconds as frames at the bucket's frame rate. |
+| `const oneFrame` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | One frame, milliseconds. |
+| `const samples` | [web/gang-arithmetic.ts](web/gang-arithmetic.ts) | Milliseconds as samples. |
+| `const GANG_DELAY_FACES` | [web/gang-delay.ts](web/gang-delay.ts) | All the faces of the bucket, in bucket order: the eight delays, then the controller. |
+| `class GangDelayView` | [web/gang-delay.ts](web/gang-delay.ts) | The GANGED DELAY view. |
 | `const LONG_DELAY_FACES` | [web/index.ts](web/index.ts) | All the faces of the LONG DELAY bucket, in bucket order. |
 | `class LongDelayView` | [web/index.ts](web/index.ts) | The LONG DELAY view. |
+| `tapIdentifier(id, consoleName)` | [web/picture-delay.ts](web/picture-delay.ts) | Gives the name the Audio Tap knows a face by: in a console's window the module is the console's own (`M423@Pauline`), as `racks.console` says … |
+| `depthOf(now, settings)` | [web/picture-delay.ts](web/picture-delay.ts) | Gives the depth meter: the share of the set delay that is there now (0 … 1), and both in words. |
+| `videoOptions(name, flows, chosen)` | [web/picture-delay.ts](web/picture-delay.ts) | Gives the entries of a picture list: [value, words]. |
+| `pictureStatus(video, source)` | [web/picture-delay.ts](web/picture-delay.ts) | Gives the picture's line: the alarm, else the delay it has; '' with no picture chosen. |
 
 The bucket shell of the XTM (`src/modules/insert-rack.ts`) draws the panel and puts `data-ir-mod="<id>"` and `data-ir-key="<setting>"` on each control. The settings on this face: `sel`, `ms`, `level_db`, `temp_c`, `dump`, `insert`.
+
+`data-*` handles (the code looks for them): `data-gang`, `data-gang-follow`, `data-ir-face`, `data-ldl-heard`, `data-ldl-listed`, `data-ldl-video`.
 
 `data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-ir-key`, `data-ir-kind`, `data-ir-max`, `data-ir-min`, `data-ir-mod`, `data-ir-step`.
 <!-- /made:hooks -->
@@ -610,10 +640,10 @@ npm install && npx vite
 ## Reuse it
 
 <!-- made:reuse -->
-- **As a face**: the XTM mounts this repo as `Long-Delay.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
+- **As a face**: the XTM mounts this repo as `SUB MODULE - Long-Delay.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  mountLazy(longdelayStageElement, () => import('../Long-Delay.WBSps.ca/web'), (loaded, element) => new loaded.LongDelayView(element).build());
+  mountLazy(longdelayStageElement, () => import('../SUB MODULE - Long-Delay.WBSps.ca/web'), (loaded, element) => new loaded.LongDelayView(element).build());
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -669,10 +699,6 @@ The draft profile is in [midi/README.md](midi/README.md) and [midi/profile.json]
 The inserts are one Tap plugin, `racks`. The profile thus lists the parameters of all inserts. The M423 parameters
 start with `racks/m423/`.
 
-## Licence
-
-Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-
 ## Ganged Delay (M423G)
 
 TIMING → GANGED DELAY (`#gangdelay`): eight delays and one controller, ten modules wide
@@ -699,3 +725,7 @@ the master by the offset that the AV (audio and video) sync analyzer X768 measur
 
 Tests: `node --experimental-strip-types test/gang-arithmetic.test.mjs` (the page) and `cargo test -p wbs-racks gang`
 in the Audio Tap (the controller).
+
+## Licence
+
+Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
