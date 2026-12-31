@@ -34,16 +34,70 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State",
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks",
         "X-Blocks"
       ],
       "parameters": [
         {
+          "path": "inputs/racks/dly-Nk-read-N/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/racks/dly-Nk-read-N/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/racks/dly-Nk-read-N/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        },
+        {
+          "path": "inputs/racks/mN-read-N/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/racks/mN-read-N/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/racks/mN-read-N/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        },
+        {
           "path": "racks/dly-1k/insert",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/dly-1k/ms",
+          "group": "parameter",
           "kind": "number",
           "min": 1.0,
           "max": 1000.0,
@@ -52,10 +106,12 @@
         },
         {
           "path": "racks/dly-1k/on",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/dly-1k/out_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 20.0,
@@ -64,6 +120,7 @@
         },
         {
           "path": "racks/dly-1k/out_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -72,6 +129,7 @@
         },
         {
           "path": "racks/dly-1k/pre_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -80,6 +138,7 @@
         },
         {
           "path": "racks/dly-1k/pre_gain_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 40.0,
@@ -87,21 +146,30 @@
           "unit": "dB"
         },
         {
+          "path": "racks/m423/cover",
+          "group": "parameter",
+          "kind": "bool"
+        },
+        {
           "path": "racks/m423/dump",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/m423/feet",
+          "group": "parameter",
           "kind": "number",
           "step": 0.0,
           "unit": "ft"
         },
         {
           "path": "racks/m423/insert",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/m423/level1_db",
+          "group": "parameter",
           "kind": "number",
           "min": -60.0,
           "max": 6.0,
@@ -110,6 +178,7 @@
         },
         {
           "path": "racks/m423/level2_db",
+          "group": "parameter",
           "kind": "number",
           "min": -60.0,
           "max": 6.0,
@@ -118,6 +187,7 @@
         },
         {
           "path": "racks/m423/level3_db",
+          "group": "parameter",
           "kind": "number",
           "min": -60.0,
           "max": 6.0,
@@ -126,6 +196,7 @@
         },
         {
           "path": "racks/m423/level4_db",
+          "group": "parameter",
           "kind": "number",
           "min": -60.0,
           "max": 6.0,
@@ -134,6 +205,7 @@
         },
         {
           "path": "racks/m423/level_db",
+          "group": "parameter",
           "kind": "number",
           "min": -60.0,
           "max": 6.0,
@@ -142,12 +214,14 @@
         },
         {
           "path": "racks/m423/metres",
+          "group": "parameter",
           "kind": "number",
           "step": 0.0,
           "unit": "m"
         },
         {
           "path": "racks/m423/ms",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 60000.0,
@@ -156,6 +230,7 @@
         },
         {
           "path": "racks/m423/ms1",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 60000.0,
@@ -164,6 +239,7 @@
         },
         {
           "path": "racks/m423/ms2",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 60000.0,
@@ -172,6 +248,7 @@
         },
         {
           "path": "racks/m423/ms3",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 60000.0,
@@ -180,6 +257,7 @@
         },
         {
           "path": "racks/m423/ms4",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 60000.0,
@@ -188,10 +266,12 @@
         },
         {
           "path": "racks/m423/on",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/m423/out_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 20.0,
@@ -200,6 +280,7 @@
         },
         {
           "path": "racks/m423/out_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -208,6 +289,7 @@
         },
         {
           "path": "racks/m423/pre_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -216,6 +298,7 @@
         },
         {
           "path": "racks/m423/pre_gain_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 40.0,
@@ -224,16 +307,19 @@
         },
         {
           "path": "racks/m423/rebuild",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/m423/samples",
+          "group": "parameter",
           "kind": "number",
           "step": 0.0,
           "unit": ""
         },
         {
           "path": "racks/m423/sel",
+          "group": "parameter",
           "kind": "number",
           "min": 1.0,
           "max": 4.0,
@@ -242,6 +328,7 @@
         },
         {
           "path": "racks/m423/temp_c",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 50.0,
