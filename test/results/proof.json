@@ -6,93 +6,98 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-27T02:41:09Z",
-   "fingerprint": "a248621c08d59ee0fb9f73944b4652b2a14e2b75961fe1fc6110784c57a6686c",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "61e9e8ac3279122838da03cdff7b2e3489e447f2",
+   "date": "2026-12-31T23:24:22Z",
+   "fingerprint": "881de4fb8c58259c925b59e5a48cdb362b3f99f0b763999cca16e3369f9488fd",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "b453f8bcef3d16c56b7adc690f56301d6e933c35",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f9110d5fc405"
+   "dependencies": "07cfe63838d1"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "skipped",
    "why": "none listed",
-   "date": "2026-12-27T02:41:09Z",
-   "fingerprint": "a248621c08d59ee0fb9f73944b4652b2a14e2b75961fe1fc6110784c57a6686c",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "61e9e8ac3279122838da03cdff7b2e3489e447f2",
+   "date": "2026-12-31T23:41:51Z",
+   "fingerprint": "881de4fb8c58259c925b59e5a48cdb362b3f99f0b763999cca16e3369f9488fd",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "b453f8bcef3d16c56b7adc690f56301d6e933c35",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f9110d5fc405"
+   "dependencies": "07cfe63838d1"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "pass",
    "why": "1 view(s) as stored",
-   "date": "2026-12-27T02:41:09Z",
-   "fingerprint": "a248621c08d59ee0fb9f73944b4652b2a14e2b75961fe1fc6110784c57a6686c",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "61e9e8ac3279122838da03cdff7b2e3489e447f2",
+   "date": "2026-12-31T23:41:51Z",
+   "fingerprint": "881de4fb8c58259c925b59e5a48cdb362b3f99f0b763999cca16e3369f9488fd",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "b453f8bcef3d16c56b7adc690f56301d6e933c35",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f9110d5fc405"
+   "dependencies": "07cfe63838d1"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
-   "why": "4 pages, 25 links, external skipped",
-   "date": "2026-12-27T02:41:09Z",
-   "fingerprint": "a248621c08d59ee0fb9f73944b4652b2a14e2b75961fe1fc6110784c57a6686c",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "61e9e8ac3279122838da03cdff7b2e3489e447f2",
+   "why": "5 pages (built-in check: relative paths; no anchors, no outside hosts)",
+   "date": "2026-12-31T23:41:51Z",
+   "fingerprint": "881de4fb8c58259c925b59e5a48cdb362b3f99f0b763999cca16e3369f9488fd",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "b453f8bcef3d16c56b7adc690f56301d6e933c35",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f9110d5fc405"
+   "dependencies": "07cfe63838d1"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
    "why": "--no-rust",
-   "date": "2026-12-27T02:41:09Z",
-   "fingerprint": "a248621c08d59ee0fb9f73944b4652b2a14e2b75961fe1fc6110784c57a6686c",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "61e9e8ac3279122838da03cdff7b2e3489e447f2",
+   "date": "2026-12-31T23:24:22Z",
+   "fingerprint": "881de4fb8c58259c925b59e5a48cdb362b3f99f0b763999cca16e3369f9488fd",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "b453f8bcef3d16c56b7adc690f56301d6e933c35",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "f9110d5fc405"
+   "dependencies": "07cfe63838d1"
   }
  },
  "sets": {
-  "f9110d5fc405": [
+  "07cfe63838d1": [
+   "SUB MODULE - Long-Delay.WBSps.ca/.github/complexity-baseline.json",
+   "SUB MODULE - Long-Delay.WBSps.ca/.github/workflows/complexity.yml",
    "SUB MODULE - Long-Delay.WBSps.ca/.github/workflows/links.yml",
    "SUB MODULE - Long-Delay.WBSps.ca/.github/workflows/test.yml",
+   "SUB MODULE - Long-Delay.WBSps.ca/BLOCKS.md",
    "SUB MODULE - Long-Delay.WBSps.ca/LICENSE",
    "SUB MODULE - Long-Delay.WBSps.ca/NOTICE",
    "SUB MODULE - Long-Delay.WBSps.ca/README.md",
    "SUB MODULE - Long-Delay.WBSps.ca/TEST.md",
+   "SUB MODULE - Long-Delay.WBSps.ca/blocks.json",
    "SUB MODULE - Long-Delay.WBSps.ca/docs/bucket.png",
    "SUB MODULE - Long-Delay.WBSps.ca/docs/front.png",
    "SUB MODULE - Long-Delay.WBSps.ca/docs/pcb.png",
+   "SUB MODULE - Long-Delay.WBSps.ca/manual.json",
    "SUB MODULE - Long-Delay.WBSps.ca/midi/README.md",
    "SUB MODULE - Long-Delay.WBSps.ca/midi/profile.json",
    "SUB MODULE - Long-Delay.WBSps.ca/module-interface.json",
@@ -102,16 +107,19 @@
    "SUB MODULE - Long-Delay.WBSps.ca/rust/Cargo.toml",
    "SUB MODULE - Long-Delay.WBSps.ca/rust/examples/use_it.rs",
    "SUB MODULE - Long-Delay.WBSps.ca/rust/src/lib.rs",
+   "SUB MODULE - Long-Delay.WBSps.ca/rust/src/tests.rs",
    "SUB MODULE - Long-Delay.WBSps.ca/test/gang-arithmetic.test.mjs",
    "SUB MODULE - Long-Delay.WBSps.ca/test/golden/longdelay.json",
    "SUB MODULE - Long-Delay.WBSps.ca/test/module-test.json",
+   "SUB MODULE - Long-Delay.WBSps.ca/test/picture-delay.test.mjs",
    "SUB MODULE - Long-Delay.WBSps.ca/test/run.mjs",
    "SUB MODULE - Long-Delay.WBSps.ca/web/M423.ts",
    "SUB MODULE - Long-Delay.WBSps.ca/web/gang-arithmetic.ts",
    "SUB MODULE - Long-Delay.WBSps.ca/web/gang-delay.css",
    "SUB MODULE - Long-Delay.WBSps.ca/web/gang-delay.ts",
    "SUB MODULE - Long-Delay.WBSps.ca/web/index.ts",
-   "SUB MODULE - Long-Delay.WBSps.ca/web/long-delay.css"
+   "SUB MODULE - Long-Delay.WBSps.ca/web/long-delay.css",
+   "SUB MODULE - Long-Delay.WBSps.ca/web/picture-delay.ts"
   ]
  }
 }
